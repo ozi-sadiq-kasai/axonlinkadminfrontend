@@ -132,10 +132,46 @@ function PatientProfile({ patientId, onBack }) {
     <section className="pm-card pm-profile"><i>{initials(patient)}</i><div><h2>{patient.firstName} {patient.lastName}</h2><p>Joined: {dateText(patient.joinedAt)}　 User ID: {patient.displayId}　 Gender: {patient.gender || "Not provided"}</p><span>Email: {patient.email}</span><span>Phone: {patient.phone || "Not provided"}</span><span>DOB: {dateText(patient.dateOfBirth)}</span><span>Status: <b className={`status ${patient.status}`}>{patient.status}</b></span></div><button onClick={() => setMenu((value) => !value)}>⋮</button>{menu && <div className="pm-menu">{patient.status === "SUSPENDED" ? <button onClick={reactivate}>Lift Suspension</button> : <button onClick={() => setSuspendOpen(true)}>Suspend</button>}<button onClick={resetAccess}>Reset Access</button></div>}</section>
     <section className="pm-card"><h2>Summary</h2><div className="pm-summary">{metrics.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div></section>
     <section className="pm-card">
-      <nav className="pm-tabs">{["activities", "appointments", "referral"].map((item) => <button className={tab === item ? "active" : ""} onClick={() => setTab(item)} key={item}>{item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
+      <nav className="pm-tabs">{["activities", "appointments", "referral", "guest contributions"].map((item) => <button className={tab === item ? "active" : ""} onClick={() => setTab(item)} key={item}>{item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
       {tab === "activities" && (data.activities.length ? <div className="pm-feed">{data.activities.map((item) => <div key={item.id}><strong>{item.action.replaceAll("_", " ")}</strong><small>{item.details || dateText(item.createdAt)}</small></div>)}</div> : <Empty message="No patient activity" />)}
       {tab === "appointments" && (data.appointments.length ? <div className="pm-table appointments"><b>Date</b><b>Clinician</b><b>Facility</b><b>Appointment ID</b><b>Status</b><b />{data.appointments.map((item) => <><span key={`${item.id}-date`}>{dateText(item.date)}</span><span key={`${item.id}-clinician`}>Dr. {item.clinician.firstName} {item.clinician.lastName}<small>{classificationDisplayLabel(item.clinician.specialty)}</small></span><span key={`${item.id}-facility`}>{item.facility?.name || "Not recorded"}</span><span key={`${item.id}-id`}>#{item.displayId}</span><span className={`status ${item.status}`} key={`${item.id}-status`}>{labels[item.status] || item.status}</span><span key={`${item.id}-view`}><button onClick={() => setAppointment(item)}>View</button></span></>)}</div> : <Empty message="No appointments found" />)}
       {tab === "referral" && (data.referrals.length ? <div className="pm-table referrals"><b>Date</b><b>From</b><b>To</b><b>Referral ID</b><b>Status</b><b />{data.referrals.map((item) => <><span key={`${item.id}-date`}>{dateText(item.createdAt)}</span><span key={`${item.id}-from`}>{item.fromClinician.facility?.name || `Dr. ${item.fromClinician.firstName} ${item.fromClinician.lastName}`}<small>Dr. {item.fromClinician.firstName} {item.fromClinician.lastName}</small></span><span key={`${item.id}-to`}>{item.toClinician.facility?.name || `Dr. ${item.toClinician.firstName} ${item.toClinician.lastName}`}<small>Dr. {item.toClinician.firstName} {item.toClinician.lastName}</small></span><span key={`${item.id}-display`}>#{item.displayId}</span><span className={`status ${item.status}`} key={`${item.id}-status`}>{referralLabels[item.status] || item.status}</span><span key={`${item.id}-view`}><button onClick={() => setReferral(item)}>View</button></span></>)}</div> : <Empty message="No referrals found" />)}
+
+      {tab === "guest contributions" && (
+        data.guestContributions?.length ? (
+          <div className="pm-feed">
+            {data.guestContributions.map((contribution) => (
+              <div key={contribution.id}>
+                <strong>{contribution.name || "Guest Contributor"}</strong>
+                <small>Email: {contribution.email || "Not provided"}</small>
+                <small>
+                  Classification: {contribution.classification || "Not declared"}
+                </small>
+                <small>
+                  Facility: {contribution.facilityName || "Not declared"}
+                </small>
+                <small>
+                  Submitted: {dateText(contribution.submittedAt)}
+                </small>
+                <small>
+                  Published Record: {contribution.publishedRecordGroupId || "Not available"}
+                </small>
+                <small>
+                  Professional verification: {contribution.verificationLabel || "Unverified Guest Contributor"}
+                </small>
+              </div>
+            ))}
+            {data.guestContributionsHasMore && (
+              <p role="status">
+                Showing the latest 100 published guest contributions.
+                Additional contributions exist.
+              </p>
+            )}
+          </div>
+        ) : (
+          <Empty message="No published guest contributions found" />
+        )
+      )}
     </section>
     <RecordAccess patientId={patientId} grants={data.accessGrants} onReload={load} />
     {appointment && <AppointmentDrawer item={appointment} onClose={() => setAppointment(null)} />}
