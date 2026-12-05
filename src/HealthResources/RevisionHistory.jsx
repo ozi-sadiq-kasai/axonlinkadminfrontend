@@ -104,6 +104,8 @@ export default function RevisionHistory({ articleId }) {
           </p>
           <ArticleRenderer article={snapshot} label="Historical content (read only)" />
         </div>
+      ) : !selected ? (
+        <p className="hr-empty hr-history__hint">Select a version or a recorded change to see its stored content here.</p>
       ) : null}
     </section>
   );

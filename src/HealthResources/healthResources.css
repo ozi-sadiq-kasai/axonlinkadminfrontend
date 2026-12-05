@@ -100,9 +100,15 @@
 .hr-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .hr-panel__danger { border-color: #f5c2bd; }
 
-.hr-timeline { list-style: none; padding: 0; margin: 0; }
-.hr-timeline__item { padding: 10px 0; border-bottom: 1px solid var(--hr-border); font-size: 14px; }
-.hr-history { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
+.hr-timeline { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.hr-timeline li { min-width: 0; }
+/* Each entry is a full-width card; its title, state and dates sit on separate lines. */
+button.hr-timeline__item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; box-sizing: border-box; text-align: left; font: inherit; font-size: 14px; color: #2d2a3e; background: #fff; border: 1px solid var(--hr-border); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+button.hr-timeline__item:hover { border-color: #b9b1e6; background: #fbfafd; }
+button.hr-timeline__item small { color: var(--hr-text); font-size: 13px; }
+.hr-timeline__item { font-size: 14px; }
+.hr-history { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.hr-history__hint { margin: 0; }
 .hr-history__snapshot { min-width: 0; }
 
 /* Read-only article rendering (preview and history). Mirrors the patient app's structure, not its exact styling. */

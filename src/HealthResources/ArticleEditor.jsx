@@ -394,7 +394,7 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
 
               <section className="hr-section" aria-labelledby="hr-content-heading">
                 <h3 id="hr-content-heading">Article content</h3>
-                <p className="hr-muted hr-small">Content size: {Math.round(checks.contentBytes / 1024)} KB of {HEALTH_RESOURCE_LIMITS.serializedContentBytes / 1024} KB.</p>
+                <p className="hr-muted hr-small">Content size: {checks.contentBytes < 1024 ? 'less than 1' : Math.round(checks.contentBytes / 1024)} KB of {HEALTH_RESOURCE_LIMITS.serializedContentBytes / 1024} KB.</p>
                 <BlockEditor blocks={form.blocks} onChange={(blocks) => update({ blocks })} disabled={readOnly || saving} blockErrors={checks.blockErrors} />
               </section>
 

@@ -194,16 +194,16 @@ describe('creation', () => {
     await waitFor(() => expect(api.getHealthResource).toHaveBeenCalledWith('new-id'));
   });
 
-  it('refuses to send a draft whose request would exceed the Admin limit, and says why', async () => {
-    // Content is under the 80 KiB content limit, but the whole request (content plus 30 references) is over 100 KiB.
+  it('sends the largest valid article (about 110 KB) without refusing it', async () => {
+    // Content is at the 80 KiB content limit and the request carries 30 maximum-length references: about 110 KB in total.
     const blocks = Array.from({ length: 52 }, (_, index) => ({ type: 'paragraph', runs: [{ text: 'x'.repeat(1500) }] }));
     const references = Array.from({ length: 30 }, (_, index) => ({ text: `Ref ${index} ${'r'.repeat(390)}`, url: `https://example.invalid/${'u'.repeat(470)}` }));
     api.getHealthResource.mockResolvedValue(readyArticle({ draft: draftRow({ coverMediaId: COVER, content: { schemaVersion: 1, blocks }, references }) }));
     await openArticle('SUPER_ADMIN');
     fireEvent.change(titleInput(), { target: { value: 'Long article' } });
     fireEvent.click(saveButton());
-    expect(await screen.findByText(/too large to save/)).toBeInTheDocument();
-    expect(api.saveHealthResourceDraft).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.saveHealthResourceDraft).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(/too large to save/)).not.toBeInTheDocument();
   });
 
   it('blocks creation while a block is blank and names the problem', async () => {
@@ -456,6 +456,14 @@ describe('loading, errors and media', () => {
     renderFor('SUPER_ADMIN');
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Walking basics' }));
     expect(screen.getByRole('status')).toHaveTextContent('Loading article…');
+  });
+
+  it('read-only roles see no upload control, and a selected image is described without an internal identifier', async () => {
+    api.getHealthResource.mockResolvedValue(readyArticle());
+    await openArticle('AUDITOR');
+    expect(screen.queryByRole('button', { name: 'Upload cover image' })).not.toBeInTheDocument();
+    expect(screen.getByText('Image selected')).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(COVER.slice(0, 8)))).not.toBeInTheDocument();
   });
 
   it('keeps media upload controls disabled with an explanation, and makes no upload request', async () => {

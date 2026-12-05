@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCK_TYPES, HEALTH_RESOURCE_LIMITS, MEDIA_UPLOADS_CONFIGURED, articleStateOf, blocksFromContent, capabilitiesFor,
+  ADMIN_REQUEST_LIMIT_BYTES, BLOCK_TYPES, HEALTH_RESOURCE_LIMITS, MEDIA_UPLOADS_CONFIGURED, articleStateOf, blocksFromContent, capabilitiesFor,
   contentFromBlocks, createBlock, draftPayloadFromForm, editorSourceOf, emptyForm, formFromRow, publicationRequirements,
   serializeForm, slugFromTitle, validateFormForDraft,
 } from '../HealthResources/healthResourceModel';
@@ -119,6 +119,15 @@ describe('content contract (B2 shape)', () => {
     const content = contentFromBlocks([{ ...createBlock('paragraph'), runs: [{ text: '' }, { text: 'Kept' }] }]);
     expect(JSON.stringify(content)).not.toMatch(/"id"|block-/);
     expect(content.blocks[0].runs).toEqual([{ text: 'Kept' }]);
+  });
+
+  it('keeps the space between formatted runs', () => {
+    const content = contentFromBlocks([{ ...createBlock('paragraph'), runs: [{ text: 'Plain ' }, { text: 'bold', bold: true }, { text: ' ' }, { text: 'italic', italic: true }] }]);
+    expect(content.blocks[0].runs).toEqual([{ text: 'Plain ' }, { text: 'bold', bold: true }, { text: ' ' }, { text: 'italic', italic: true }]);
+  });
+
+  it('uses the 128 KiB request limit for article create and draft requests', () => {
+    expect(ADMIN_REQUEST_LIMIT_BYTES).toBe(131072);
   });
 
   it('round-trips supported content without change', () => {

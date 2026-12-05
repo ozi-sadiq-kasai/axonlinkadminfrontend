@@ -29,9 +29,9 @@ export const HEALTH_RESOURCE_LIMITS = Object.freeze({
   serializedContentBytes: 80 * 1024,
 });
 
-// The Admin proxy refuses request bodies above 100 KiB (express.json limit). The editor checks the exact body size first,
-// so a large article gets a clear message instead of a raw 413.
-export const ADMIN_REQUEST_LIMIT_BYTES = 100 * 1024;
+// Article create and draft-update requests may be up to 128 KiB at the Admin proxy; every other Admin request keeps the
+// 100 KiB limit. The editor checks the exact body size first, so an oversized article gets a clear message.
+export const ADMIN_REQUEST_LIMIT_BYTES = 128 * 1024;
 
 // Media uploads are not configured until phase B6. Image blocks and new cover or video selections stay unavailable.
 export const MEDIA_UPLOADS_CONFIGURED = false;
@@ -102,10 +102,11 @@ export const runFromStyle = (text, styleKey) => {
 export const runsAreUniform = (runs) => runs.every((run) => styleKeyOf(run) === styleKeyOf(runs[0]));
 export const plainTextOfRuns = (runs = []) => runs.map((run) => run.text).join("");
 
-// Runs with no text are dropped: the App backend rejects empty runs, and the editor offers an empty run only while typing.
+// Runs with no characters are dropped: the App backend rejects empty runs. Whitespace-only runs are kept, because a space
+// between a bold and a plain run is meaningful text.
 function cleanRuns(runs) {
   return runs
-    .filter((run) => typeof run.text === "string" && run.text.trim() !== "")
+    .filter((run) => typeof run.text === "string" && run.text !== "")
     .map((run) => ({ text: run.text, ...(run.bold ? { bold: true } : {}), ...(run.italic ? { italic: true } : {}) }));
 }
 

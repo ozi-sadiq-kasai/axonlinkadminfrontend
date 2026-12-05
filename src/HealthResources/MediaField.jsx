@@ -9,12 +9,15 @@ export default function MediaField({ label, mediaId, onClear, disabled = false, 
         <span className="hr-field__label">{label}{required ? " *" : ""}</span>
       </div>
       <div className="hr-media__state">
-        {mediaId ? <span>Image reference set. <small className="hr-muted">({mediaId.slice(0, 8)}…)</small></span> : <span className="hr-muted">None selected</span>}
+        {mediaId ? <span>Image selected</span> : <span className="hr-muted">None selected</span>}
       </div>
       <div className="hr-media__actions">
-        <button type="button" className="hr-button hr-button--ghost" disabled aria-describedby={`${label}-upload-note`}>
-          Upload {label.toLowerCase()}
-        </button>
+        {/* Read-only roles cannot prepare media, so they see no upload control. Editors see it disabled until B6. */}
+        {disabled ? null : (
+          <button type="button" className="hr-button hr-button--ghost" disabled aria-describedby={`${label}-upload-note`}>
+            Upload {label.toLowerCase()}
+          </button>
+        )}
         {mediaId && onClear && !disabled ? (
           <button type="button" className="hr-button hr-button--ghost" onClick={onClear}>Remove</button>
         ) : null}
