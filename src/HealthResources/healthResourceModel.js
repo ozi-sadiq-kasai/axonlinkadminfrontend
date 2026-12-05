@@ -33,8 +33,9 @@ export const HEALTH_RESOURCE_LIMITS = Object.freeze({
 // 100 KiB limit. The editor checks the exact body size first, so an oversized article gets a clear message.
 export const ADMIN_REQUEST_LIMIT_BYTES = 128 * 1024;
 
-// Media uploads are not configured until phase B6. Image blocks and new cover or video selections stay unavailable.
-export const MEDIA_UPLOADS_CONFIGURED = false;
+// Media uploads are enabled per deployment by the build flag. Off by default; set only where the bucket and IAM policy are approved.
+// Image content blocks remain unavailable in the editor in every environment.
+export const MEDIA_UPLOADS_CONFIGURED = import.meta.env.VITE_HEALTH_RESOURCE_MEDIA_UPLOADS === "true";
 
 export const BLOCK_TYPES = Object.freeze([
   { type: "heading", label: "Heading", hint: "A section title or subheading.", available: true },
@@ -42,7 +43,7 @@ export const BLOCK_TYPES = Object.freeze([
   { type: "list", label: "List", hint: "Bulleted or numbered points.", available: true },
   { type: "statGroup", label: "Key figures", hint: "Up to six labelled figures, shown as tiles.", available: true },
   { type: "callout", label: "Notice", hint: "A highlighted note, for information or caution.", available: true },
-  { type: "image", label: "Image", hint: "Requires media storage, which is not yet configured.", available: MEDIA_UPLOADS_CONFIGURED },
+  { type: "image", label: "Image", hint: "A picture in the article, up to 5 MiB. Add a short description for screen readers.", available: MEDIA_UPLOADS_CONFIGURED },
 ]);
 
 const SUPPORTED_TYPES = new Set(BLOCK_TYPES.map((item) => item.type));
@@ -74,6 +75,7 @@ export function createBlock(type) {
     case "list": return { id, type, ordered: false, items: [{ runs: [{ text: "" }] }] };
     case "statGroup": return { id, type, stats: [{ value: "", label: "", note: "" }] };
     case "callout": return { id, type, tone: "info", title: "", text: "" };
+    case "image": return { id, type, mediaId: null, alt: "", caption: "" };
     default: throw new Error(`Block type "${type}" is not supported by the editor.`);
   }
 }
@@ -122,6 +124,7 @@ export function contentFromBlocks(blocks) {
         case "list": return { type: "list", ordered: Boolean(block.ordered), items: block.items.map((item) => ({ runs: cleanRuns(item.runs) })) };
         case "statGroup": return { type: "statGroup", stats: block.stats.map((stat) => ({ value: stat.value, label: stat.label, ...(stat.note ? { note: stat.note } : {}) })) };
         case "callout": return { type: "callout", tone: block.tone, ...(block.title ? { title: block.title } : {}), text: block.text };
+        case "image": return { type: "image", mediaId: block.mediaId, alt: block.alt, ...(block.caption ? { caption: block.caption } : {}) };
         default: return block.raw;
       }
     }),
@@ -139,7 +142,7 @@ export function blocksFromContent(content) {
       case "list": return { id, type: "list", ordered: Boolean(block.ordered), items: (block.items || []).map((item) => ({ runs: (item.runs || []).map((run) => ({ ...run })) })) };
       case "statGroup": return { id, type: "statGroup", stats: (block.stats || []).map((stat) => ({ value: stat.value || "", label: stat.label || "", note: stat.note || "" })) };
       case "callout": return { id, type: "callout", tone: block.tone || "info", title: block.title || "", text: block.text || "" };
-      case "image": return { id, type: "image", unsupported: true, raw: block };
+      case "image": return { id, type: "image", mediaId: block.mediaId || null, alt: block.alt || "", caption: block.caption || "" };
       default: return { id, type: block.type, unsupported: true, raw: block };
     }
   });
@@ -295,6 +298,12 @@ function blockProblems(block) {
   const required = (value, name) => { if (!value.trim()) problems.push(`${name} needs text.`); };
   if (block.unsupported) return problems;
   switch (block.type) {
+    case "image":
+      if (!block.mediaId) problems.push("Upload a picture for this image block.");
+      required(block.alt, "The image description");
+      check(block.alt, HEALTH_RESOURCE_LIMITS.imageAlt, "The image description");
+      check(block.caption || "", HEALTH_RESOURCE_LIMITS.imageCaption, "The image caption");
+      break;
     case "heading":
       required(block.text, "The heading");
       check(block.text, HEALTH_RESOURCE_LIMITS.headingText, "The heading");
@@ -342,7 +351,7 @@ export function publicationRequirements(form) {
   if (!form.category.trim()) missing.push("Choose a category.");
   if (!form.introduction.trim()) missing.push("Write an introduction.");
   if (!form.authorName.trim()) missing.push("Add the author's name.");
-  if (!form.coverMediaId) missing.push("Add a cover image (media storage is not yet configured).");
+  if (!form.coverMediaId) missing.push("Add a cover image.");
   if (form.coverMediaId && !form.coverImageAlt.trim()) missing.push("Describe the cover image for people using screen readers.");
   if (!form.blocks.some((block) => !block.unsupported)) missing.push("Add at least one content block.");
   if (!form.references.some((reference) => reference.text.trim())) missing.push("Add at least one reference.");

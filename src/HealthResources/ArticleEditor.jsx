@@ -380,14 +380,14 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
               <section className="hr-section" aria-labelledby="hr-media-heading">
                 <h3 id="hr-media-heading">Cover image and video</h3>
                 <div className="hr-grid-2">
-                  <MediaField label="Cover image" mediaId={form.coverMediaId} required onClear={() => update({ coverMediaId: null })} disabled={readOnly} />
+                  <MediaField label="Cover image" kind="COVER" mediaId={form.coverMediaId} required onUploaded={(id) => update({ coverMediaId: id })} onClear={() => update({ coverMediaId: null })} disabled={readOnly} helpText="JPEG, PNG or WebP, up to 5 MiB." />
                   <label className="hr-field">
                     <span className="hr-field__row"><span className="hr-field__label">Cover image description</span><LengthCounter value={form.coverImageAlt} max={HEALTH_RESOURCE_LIMITS.coverImageAlt} /></span>
                     <input className="hr-input" value={form.coverImageAlt} onChange={(event) => update({ coverImageAlt: event.target.value })} />
                     <span className="hr-field__hint">Describe the image for people using screen readers.</span>
                   </label>
-                  <MediaField label="Video" mediaId={form.videoMediaId} onClear={() => update({ videoMediaId: null, videoThumbnailMediaId: null })} disabled={readOnly} />
-                  <MediaField label="Video thumbnail" mediaId={form.videoThumbnailMediaId} onClear={() => update({ videoThumbnailMediaId: null })} disabled={readOnly} />
+                  <MediaField label="Video" kind="VIDEO" mediaId={form.videoMediaId} onUploaded={(id) => update({ videoMediaId: id })} onClear={() => update({ videoMediaId: null, videoThumbnailMediaId: null })} disabled={readOnly} helpText="MP4, up to 100 MiB." />
+                  <MediaField label="Video thumbnail" kind="VIDEO_THUMBNAIL" mediaId={form.videoThumbnailMediaId} onUploaded={(id) => update({ videoThumbnailMediaId: id })} onClear={() => update({ videoThumbnailMediaId: null })} disabled={readOnly} helpText="JPEG, PNG or WebP, up to 2 MiB." />
                 </div>
                 <p className="hr-field__hint">A video is shown once at the top of the article in the app. It is not a content block.</p>
               </section>

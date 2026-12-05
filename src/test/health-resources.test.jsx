@@ -394,7 +394,7 @@ describe('publication', () => {
   it('lists what is missing before publication, including the unavailable cover', async () => {
     api.getHealthResource.mockResolvedValue(article());
     await openArticle('SUPER_ADMIN');
-    expect(screen.getByText('Add a cover image (media storage is not yet configured).')).toBeInTheDocument();
+    expect(screen.getByText('Add a cover image.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Publish article' })).toBeDisabled();
   });
 
@@ -462,16 +462,16 @@ describe('loading, errors and media', () => {
     api.getHealthResource.mockResolvedValue(readyArticle());
     await openArticle('AUDITOR');
     expect(screen.queryByRole('button', { name: 'Upload cover image' })).not.toBeInTheDocument();
-    expect(screen.getByText('Image selected')).toBeInTheDocument();
+    expect(screen.getByText('Cover image selected')).toBeInTheDocument();
     expect(screen.queryByText(new RegExp(COVER.slice(0, 8)))).not.toBeInTheDocument();
   });
 
-  it('keeps media upload controls disabled with an explanation, and makes no upload request', async () => {
+  it('hides media upload controls with an explanation when uploads are not enabled, and makes no upload request', async () => {
     await openArticle('SUPER_ADMIN');
     expect(screen.getByText(/cannot be uploaded yet/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Upload cover image' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Upload video' })).toBeDisabled();
-    expect(screen.getAllByText(/Media uploads are not configured/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Upload cover image' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upload video' })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Media uploads are not enabled in this environment/).length).toBeGreaterThan(0);
     expect(api.createHealthResource).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import MediaField from "./MediaField";
 import {
   BLOCK_TYPES, HEALTH_RESOURCE_LIMITS, RUN_STYLES, createBlock, moveItem, plainTextOfRuns, runFromStyle, runsAreUniform, styleKeyOf,
 } from "./healthResourceModel";
@@ -113,6 +114,14 @@ function BlockBody({ block, onChange, disabled, errors, blockIndex }) {
             </fieldset>
           ))}
           <button type="button" className="hr-button hr-button--ghost hr-button--small" disabled={disabled || block.stats.length >= HEALTH_RESOURCE_LIMITS.statGroupStats} onClick={() => onChange({ stats: [...block.stats, { value: "", label: "", note: "" }] })}>Add figure</button>
+        </>
+      );
+    case "image":
+      return (
+        <>
+          <MediaField label="Image" kind="ILLUSTRATION" mediaId={block.mediaId} disabled={disabled} onUploaded={(mediaId) => onChange({ mediaId })} onClear={() => onChange({ mediaId: null })} helpText="JPEG, PNG or WebP, up to 5 MiB." />
+          <TextField id={`${prefix}-alt`} label="Image description" value={block.alt} max={HEALTH_RESOURCE_LIMITS.imageAlt} disabled={disabled} onChange={(alt) => onChange({ alt })} hint="Describe the picture for people using screen readers." />
+          <TextField label="Caption (optional)" value={block.caption} max={HEALTH_RESOURCE_LIMITS.imageCaption} disabled={disabled} onChange={(caption) => onChange({ caption })} />
         </>
       );
     case "callout":

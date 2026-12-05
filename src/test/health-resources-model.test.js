@@ -142,11 +142,19 @@ describe('content contract (B2 shape)', () => {
     expect(contentFromBlocks(blocksFromContent(content))).toEqual(content);
   });
 
-  it('keeps block types the editor does not edit, so saving does not drop them', () => {
+  it('round-trips image blocks with their media reference, description and caption', () => {
     const image = { type: 'image', mediaId: '11111111-1111-4111-8111-111111111111', alt: 'Diagram' };
     const blocks = blocksFromContent({ blocks: [image] });
-    expect(blocks[0].unsupported).toBe(true);
+    expect(blocks[0].type).toBe('image');
+    expect(blocks[0].unsupported).toBeUndefined();
     expect(contentFromBlocks(blocks).blocks).toEqual([image]);
+  });
+
+  it('keeps block types the editor does not edit, so saving does not drop them', () => {
+    const unknown = { type: 'video', src: 'x' };
+    const blocks = blocksFromContent({ blocks: [unknown] });
+    expect(blocks[0].unsupported).toBe(true);
+    expect(contentFromBlocks(blocks).blocks).toEqual([unknown]);
   });
 
   it('offers image blocks only when media uploads are configured', () => {
@@ -188,7 +196,7 @@ describe('publication requirements and state', () => {
   it('lists every missing item for an empty article, including the cover', () => {
     const missing = publicationRequirements(emptyForm());
     expect(missing).toEqual(expect.arrayContaining([
-      'Add an article title.', 'Choose a category.', 'Add a cover image (media storage is not yet configured).', 'Add at least one content block.',
+      'Add an article title.', 'Choose a category.', 'Add a cover image.', 'Add at least one content block.',
     ]));
   });
 

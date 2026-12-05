@@ -306,6 +306,8 @@ export const listHealthResourceVersions = (articleId) => request(articlePath(art
 export const getHealthResourceVersion = (articleId, versionNumber) => request(articlePath(articleId, `/versions/${Number(versionNumber)}`), { authenticated: true });
 export const listHealthResourceRevisions = (articleId, params = {}) => request(`${articlePath(articleId, "/revisions")}${healthQuery(params)}`, { authenticated: true });
 export const getHealthResourceRevision = (articleId, revisionId) => request(articlePath(articleId, `/revisions/${encodeURIComponent(revisionId)}`), { authenticated: true });
-// Media: prepared but not called while MEDIA_UPLOADS_CONFIGURED is false (phase B6).
+// Media: presigned browser upload. The intent returns a POST policy; the file goes straight to storage, then is verified and finalised.
 export const requestHealthResourceMediaUpload = (body) => request(healthResourcePath("/media"), { method: "POST", body, authenticated: true });
+export const verifyHealthResourceMedia = (mediaId) => request(healthResourcePath(`/media/${encodeURIComponent(mediaId)}/verify`), { method: "POST", authenticated: true });
+export const finaliseHealthResourceMedia = (mediaId) => request(healthResourcePath(`/media/${encodeURIComponent(mediaId)}/finalise`), { method: "POST", authenticated: true });
 export const reorderHealthResource = (articleId, expectedVersion, displayOrder) => request(articlePath(articleId, "/order"), { method: "POST", body: { expectedVersion, displayOrder }, authenticated: true });
