@@ -1,0 +1,469 @@
+import React, { StrictMode } from 'react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const api = vi.hoisted(() => ({
+  listHealthResources: vi.fn(), getHealthResource: vi.fn(), createHealthResource: vi.fn(), saveHealthResourceDraft: vi.fn(),
+  previewHealthResource: vi.fn(), publishHealthResource: vi.fn(), unpublishHealthResource: vi.fn(), archiveHealthResource: vi.fn(),
+  reorderHealthResource: vi.fn(), listHealthResourceVersions: vi.fn(), getHealthResourceVersion: vi.fn(),
+  listHealthResourceRevisions: vi.fn(), getHealthResourceRevision: vi.fn(), getDashboard: vi.fn(),
+}));
+vi.mock('../authentication/authApi', () => api);
+
+import HealthResources from '../HealthResources/HealthResources';
+import Dashboard from '../Dashboard/dashboard/Dashboard';
+
+const ART = '22222222-2222-4222-8222-222222222222';
+const COVER = '11111111-1111-4111-8111-111111111111';
+const apiError = (status, message, details) => Object.assign(new Error(message), { status, details });
+const page = (items, total = items.length, pageNo = 1) => ({ items, page: pageNo, limit: 20, total });
+
+const draftContent = () => ({
+  schemaVersion: 1,
+  blocks: [{ type: 'heading', level: 2, text: 'Getting started' }, { type: 'paragraph', runs: [{ text: 'Walk daily.' }] }],
+});
+const draftRow = (overrides = {}) => ({
+  versionNumber: 1, state: 'DRAFT', slug: 'walking-basics', title: 'Walking basics', category: 'Activity', introduction: 'Start small.',
+  authorName: 'Dr Example', authorCredentials: '', medicalReviewerName: '', medicalReviewerCredentials: '', coverImageAlt: 'A person walking',
+  coverMediaId: null, videoMediaId: null, videoThumbnailMediaId: null, references: [{ text: 'Guideline', url: 'https://example.invalid/guideline' }],
+  content: draftContent(), ...overrides,
+});
+const article = (overrides = {}) => ({
+  id: ART, slug: 'walking-basics', status: 'DRAFT', version: 3, displayOrder: 0, firstPublishedAt: null, archivedAt: null,
+  published: null, draft: draftRow(), revisions: [], ...overrides,
+});
+const readyArticle = (overrides = {}) => article({ draft: draftRow({ coverMediaId: COVER }), ...overrides });
+const liveArticle = () => article({
+  status: 'PUBLISHED', firstPublishedAt: '2026-11-01T10:00:00Z',
+  published: draftRow({ versionNumber: 1, state: 'PUBLISHED', coverMediaId: COVER, publishedAt: '2026-11-01T10:00:00Z' }),
+  draft: draftRow({ versionNumber: 2, title: 'Walking basics (update)', coverMediaId: COVER }),
+});
+const listRow = (overrides = {}) => ({
+  id: ART, slug: 'walking-basics', status: 'DRAFT', version: 3, displayOrder: 0, hasUnpublishedChanges: false,
+  published: null, draft: { versionNumber: 1, title: 'Walking basics' }, firstPublishedAt: null, updatedAt: '2026-12-01T10:00:00Z', ...overrides,
+});
+
+const renderFor = (role) => render(<HealthResources currentAdmin={{ id: 'admin-1', role }} />);
+const titleInput = () => screen.getByRole('textbox', { name: /^Title/ });
+const saveButton = () => screen.getByRole('button', { name: /^(Save draft|Draft saved)$/ });
+
+async function openArticle(role = 'SUPER_ADMIN') {
+  renderFor(role);
+  fireEvent.click(await screen.findByRole('button', { name: /^(Edit|View) Walking basics$/ }));
+  await screen.findByRole('heading', { level: 2, name: /Walking basics/ });
+}
+
+beforeEach(() => {
+  Object.values(api).forEach((fn) => fn.mockReset());
+  window.sessionStorage.clear();
+  api.listHealthResources.mockResolvedValue(page([listRow()]));
+  api.getHealthResource.mockResolvedValue(readyArticle());
+  api.saveHealthResourceDraft.mockResolvedValue({ version: 4, draftVersionNumber: 2, contentChecksum: 'x' });
+  api.publishHealthResource.mockResolvedValue({ version: 4 });
+  api.unpublishHealthResource.mockResolvedValue({ version: 4 });
+  api.archiveHealthResource.mockResolvedValue({ version: 4 });
+  api.reorderHealthResource.mockResolvedValue({ version: 4 });
+  api.previewHealthResource.mockResolvedValue({ articleId: ART, source: 'draft', version: 3, article: draftRow({ coverMediaId: COVER }) });
+  api.listHealthResourceVersions.mockResolvedValue({ items: [] });
+  api.listHealthResourceRevisions.mockResolvedValue({ items: [], page: 1, limit: 20, total: 0 });
+});
+
+describe('role-based access and actions', () => {
+  it('SUPER_ADMIN can create, save and publish', async () => {
+    renderFor('SUPER_ADMIN');
+    expect(await screen.findByRole('button', { name: 'New article' })).toBeEnabled();
+    await openArticle('SUPER_ADMIN');
+    expect(screen.getByRole('button', { name: 'Publish article' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument();
+  });
+
+  it('ADMIN can draft but sees no publication controls', async () => {
+    await openArticle('ADMIN');
+    expect(screen.getByText('Only a super administrator can publish, unpublish or archive articles.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publish article' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
+    expect(titleInput()).toBeEnabled();
+  });
+
+  it('AUDITOR gets a read-only list and editor, with preview and history still available', async () => {
+    renderFor('AUDITOR');
+    expect(await screen.findByRole('button', { name: 'View Walking basics' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New article' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View Walking basics' }));
+    await screen.findByRole('heading', { level: 2, name: /Walking basics/ });
+    expect(titleInput()).toBeDisabled();
+    expect(screen.getByText(/Read-only access/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(Save draft|Draft saved)$/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open preview' })).toBeEnabled();
+    expect(screen.getByRole('tab', { name: 'History' })).toBeInTheDocument();
+  });
+
+  it('SUPPORT is refused at the container and makes no request', () => {
+    renderFor('SUPPORT');
+    expect(screen.getByText('You do not have access to Health Resources.')).toBeInTheDocument();
+    expect(api.listHealthResources).not.toHaveBeenCalled();
+  });
+
+  it('a live article offers an update flow and unpublish, never a first publication', async () => {
+    api.getHealthResource.mockResolvedValue(liveArticle());
+    await openArticle('SUPER_ADMIN');
+    expect(screen.getByRole('button', { name: 'Publish updated draft' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Unpublish' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publish article' })).not.toBeInTheDocument();
+  });
+
+  it('an archived article is read-only for every role', async () => {
+    api.getHealthResource.mockResolvedValue(readyArticle({ status: 'ARCHIVED', archivedAt: '2026-12-01T10:00:00Z' }));
+    await openArticle('SUPER_ADMIN');
+    expect(screen.getByText('This article is archived. It is hidden from patients and cannot be edited.')).toBeInTheDocument();
+    expect(titleInput()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /^(Save draft|Draft saved)$/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('navigation entry', () => {
+  const dashboardPayload = {
+    overview: ['Total Patients', 'Appointment Today', 'Referrals Today', 'On-Going Consultation', 'Appointments Completed', 'Active Specialist', 'Active Facility', 'Total Facilities'].map((label) => ({ label, value: 0 })),
+    appointmentTrend: [{ label: '00:00', value: 0 }], referralTrend: [], attentionNeeded: [], recentActivities: [], topFacilities: [], topSpecialists: [],
+  };
+
+  it('shows Health Resources in the sidebar for ADMIN', async () => {
+    api.getDashboard.mockResolvedValue(dashboardPayload);
+    render(<Dashboard currentAdmin={{ id: 'a', role: 'ADMIN' }} />);
+    await screen.findByText('Total Patients');
+    expect(screen.getByText('Health Resources')).toBeInTheDocument();
+  });
+
+  it('hides Health Resources from SUPPORT', async () => {
+    api.getDashboard.mockResolvedValue(dashboardPayload);
+    render(<Dashboard currentAdmin={{ id: 'a', role: 'SUPPORT' }} />);
+    await screen.findByText('Total Patients');
+    expect(screen.queryByText('Health Resources')).not.toBeInTheDocument();
+  });
+});
+
+describe('list, filtering and pagination', () => {
+  it('shows an empty state when there are no articles and a filter-specific one when a filter matches nothing', async () => {
+    api.listHealthResources.mockResolvedValue(page([]));
+    renderFor('SUPER_ADMIN');
+    expect(await screen.findByText('No articles yet.')).toBeInTheDocument();
+    api.listHealthResources.mockResolvedValue(page([]));
+    fireEvent.change(screen.getByRole('combobox', { name: /Show/ }), { target: { value: 'PUBLISHED' } });
+    expect(await screen.findByText('No articles match this filter.')).toBeInTheDocument();
+    expect(api.listHealthResources).toHaveBeenLastCalledWith({ status: 'PUBLISHED', page: 1, limit: 20 });
+  });
+
+  it('pages through results and reports the range', async () => {
+    api.listHealthResources.mockResolvedValue(page([listRow()], 45));
+    renderFor('SUPER_ADMIN');
+    expect(await screen.findByText('Showing 1–20 of 45')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(api.listHealthResources).toHaveBeenLastCalledWith({ status: '', page: 2, limit: 20 }));
+  });
+
+  it('shows an error with retry, never an empty list', async () => {
+    api.listHealthResources.mockRejectedValueOnce(new Error('Service unavailable')).mockResolvedValueOnce(page([listRow()]));
+    renderFor('SUPER_ADMIN');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('No articles yet.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Edit Walking basics' })).toBeInTheDocument();
+  });
+});
+
+describe('creation', () => {
+  it('derives the slug from the title and creates the article with a heading block', async () => {
+    api.createHealthResource.mockResolvedValue({ id: 'new-id', version: 1 });
+    api.getHealthResource.mockResolvedValue(article({ id: 'new-id' }));
+    renderFor('SUPER_ADMIN');
+    fireEvent.click(await screen.findByRole('button', { name: 'New article' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Title/ }), { target: { value: 'Walking basics' } });
+    expect(screen.getByRole('textbox', { name: /Web address/ })).toHaveValue('walking-basics');
+    fireEvent.change(screen.getByRole('textbox', { name: /Summary/ }), { target: { value: 'Start small.' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Author name/ }), { target: { value: 'Dr Example' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Category/ }), { target: { value: 'Activity' } });
+    fireEvent.change(screen.getByRole('combobox', { name: /Add content/ }), { target: { value: 'heading' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to article' }));
+    fireEvent.change(within(screen.getByRole('article', { name: 'Heading 1' })).getAllByRole('textbox')[0], { target: { value: 'Getting started' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create article' }));
+    await waitFor(() => expect(api.createHealthResource).toHaveBeenCalledTimes(1));
+    expect(api.createHealthResource.mock.calls[0][0]).toMatchObject({
+      slug: 'walking-basics', title: 'Walking basics', category: 'Activity',
+      content: { schemaVersion: 1, blocks: [{ type: 'heading', level: 2, text: 'Getting started' }] },
+    });
+    await waitFor(() => expect(api.getHealthResource).toHaveBeenCalledWith('new-id'));
+  });
+
+  it('refuses to send a draft whose request would exceed the Admin limit, and says why', async () => {
+    // Content is under the 80 KiB content limit, but the whole request (content plus 30 references) is over 100 KiB.
+    const blocks = Array.from({ length: 52 }, (_, index) => ({ type: 'paragraph', runs: [{ text: 'x'.repeat(1500) }] }));
+    const references = Array.from({ length: 30 }, (_, index) => ({ text: `Ref ${index} ${'r'.repeat(390)}`, url: `https://example.invalid/${'u'.repeat(470)}` }));
+    api.getHealthResource.mockResolvedValue(readyArticle({ draft: draftRow({ coverMediaId: COVER, content: { schemaVersion: 1, blocks }, references }) }));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'Long article' } });
+    fireEvent.click(saveButton());
+    expect(await screen.findByText(/too large to save/)).toBeInTheDocument();
+    expect(api.saveHealthResourceDraft).not.toHaveBeenCalled();
+  });
+
+  it('blocks creation while a block is blank and names the problem', async () => {
+    renderFor('SUPER_ADMIN');
+    fireEvent.click(await screen.findByRole('button', { name: 'New article' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Title/ }), { target: { value: 'Walking basics' } });
+    fireEvent.change(screen.getByRole('combobox', { name: /Add content/ }), { target: { value: 'heading' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to article' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create article' }));
+    expect(await screen.findByText('Please fix the highlighted items before saving.')).toBeInTheDocument();
+    // The message appears in the summary and inline on the block, so both are expected.
+    expect(screen.getAllByText('The heading needs text.').length).toBeGreaterThanOrEqual(2);
+    expect(api.createHealthResource).not.toHaveBeenCalled();
+  });
+});
+
+describe('draft editing and saving', () => {
+  it('saves a draft with the version it loaded and reports the live state', async () => {
+    await openArticle('SUPER_ADMIN');
+    expect(saveButton()).toBeDisabled();
+    fireEvent.change(titleInput(), { target: { value: 'Walking basics revised' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(api.saveHealthResourceDraft).toHaveBeenCalledTimes(1));
+    expect(api.saveHealthResourceDraft).toHaveBeenCalledWith(ART, expect.objectContaining({ expectedVersion: 3, title: 'Walking basics revised' }));
+    expect(await screen.findByText(/Draft saved \(draft version 2\)/)).toBeInTheDocument();
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+  });
+
+  it('clears the saving state after a failed save under StrictMode', async () => {
+    api.saveHealthResourceDraft.mockRejectedValueOnce(apiError(409, 'This article was changed elsewhere. Reload it before saving.'));
+    api.getHealthResource.mockResolvedValue(readyArticle());
+    render(<StrictMode><HealthResources currentAdmin={{ id: 'admin-1', role: 'SUPER_ADMIN' }} /></StrictMode>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Walking basics' }));
+    await screen.findByRole('heading', { level: 2, name: /Walking basics/ });
+    fireEvent.change(titleInput(), { target: { value: 'Strict edit' } });
+    fireEvent.click(saveButton());
+    expect(await screen.findByText(/Someone else saved this article/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Saving…' })).not.toBeInTheDocument();
+    expect(titleInput()).toBeEnabled();
+  });
+
+  it('removes the on-screen dirty state only after the save succeeds', async () => {
+    let resolve;
+    api.saveHealthResourceDraft.mockReturnValue(new Promise((done) => { resolve = done; }));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'Pending title' } });
+    fireEvent.click(saveButton());
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    resolve({ version: 4, draftVersionNumber: 2 });
+    expect(await screen.findByText(/Draft saved/)).toBeInTheDocument();
+  });
+});
+
+describe('block management', () => {
+  it('adds, reorders and removes blocks and keeps their numbering', async () => {
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(screen.getByRole('combobox', { name: /Add content/ }), { target: { value: 'callout' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to article' }));
+    expect(screen.getAllByRole('article').map((node) => node.getAttribute('aria-label'))).toEqual(['Heading 1', 'Paragraph 2', 'Notice 3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Move Notice 3 up' }));
+    expect(screen.getAllByRole('article').map((node) => node.getAttribute('aria-label'))).toEqual(['Heading 1', 'Notice 2', 'Paragraph 3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Notice 2' }));
+    expect(screen.getAllByRole('article').map((node) => node.getAttribute('aria-label'))).toEqual(['Heading 1', 'Paragraph 2']);
+  });
+
+  it('shows length indicators for text fields', async () => {
+    await openArticle('SUPER_ADMIN');
+    expect(screen.getByText('14 / 140')).toBeInTheDocument();
+  });
+});
+
+describe('unsaved-change protection', () => {
+  it('asks before leaving with unsaved edits, and keeps them when the user cancels', async () => {
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'Unsaved change' } });
+    fireEvent.click(screen.getByRole('button', { name: '← Articles' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(titleInput()).toHaveValue('Unsaved change');
+    expect(api.listHealthResources).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards only when the user confirms', async () => {
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'Unsaved change' } });
+    fireEvent.click(screen.getByRole('button', { name: '← Articles' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(await screen.findByRole('button', { name: 'Edit Walking basics' })).toBeInTheDocument();
+    expect(api.listHealthResources).toHaveBeenCalledTimes(2);
+  });
+
+  it('warns the browser before the page is closed with unsaved edits', async () => {
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'Unsaved change' } });
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+});
+
+describe('stale versions (409) recovery', () => {
+  it('keeps the unsaved edits, offers a reload, and never overwrites silently', async () => {
+    api.saveHealthResourceDraft.mockRejectedValueOnce(apiError(409, 'This article was changed elsewhere. Reload it before saving.'));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'My edit' } });
+    fireEvent.click(saveButton());
+    expect(await screen.findByText(/Someone else saved this article/)).toBeInTheDocument();
+    expect(titleInput()).toHaveValue('My edit');
+    expect(window.sessionStorage.getItem(`hr-unsaved-edits:${ART}`)).toContain('My edit');
+    expect(api.saveHealthResourceDraft).toHaveBeenCalledTimes(1);
+
+    api.getHealthResource.mockResolvedValueOnce(readyArticle({ version: 4, draft: draftRow({ title: 'Colleague title', coverMediaId: COVER }) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Load the latest saved version' }));
+    await waitFor(() => expect(titleInput()).toHaveValue('Colleague title'));
+    expect(screen.getByText(/Your previous edits are kept/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restore my edits' }));
+    expect(titleInput()).toHaveValue('My edit');
+  });
+
+  it('discards kept edits only on request', async () => {
+    api.saveHealthResourceDraft.mockRejectedValueOnce(apiError(409, 'This article was changed elsewhere. Reload it before saving.'));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'My edit' } });
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard kept edits' }));
+    expect(window.sessionStorage.getItem(`hr-unsaved-edits:${ART}`)).toBeNull();
+  });
+
+  it('a stale publish asks for a reload instead of publishing', async () => {
+    api.publishHealthResource.mockRejectedValueOnce(apiError(409, 'This article was changed elsewhere. Reload it before saving.'));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish article' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish to patients' }));
+    expect(await screen.findByText('This article changed elsewhere. Reload the latest version, check it, then try again.')).toBeInTheDocument();
+  });
+});
+
+describe('publication', () => {
+  it('requires a confirmation that explains the effect before publishing', async () => {
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish article' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Publish this article?' });
+    expect(within(dialog).getByText(/Patients will see the saved content/)).toBeInTheDocument();
+    expect(api.publishHealthResource).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish to patients' }));
+    await waitFor(() => expect(api.publishHealthResource).toHaveBeenCalledWith(ART, 3));
+    expect(await screen.findByText('Published. Patients can now see the saved content.')).toBeInTheDocument();
+  });
+
+  it('shows the requirements the server reports, not a generic failure', async () => {
+    api.publishHealthResource.mockRejectedValueOnce(apiError(400, 'Article is incomplete', ['Add a reference that patients can read.']));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish article' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish to patients' }));
+    expect(await screen.findByText('Add a reference that patients can read.')).toBeInTheDocument();
+    expect(screen.getByText('The article cannot be published yet')).toBeInTheDocument();
+  });
+
+  it('a repeated publication reports that nothing is new and reloads', async () => {
+    api.publishHealthResource.mockRejectedValueOnce(apiError(409, 'There are no unpublished changes to publish.'));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish article' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish to patients' }));
+    expect(await screen.findByText(/Nothing new to publish/)).toBeInTheDocument();
+    expect(api.getHealthResource.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('a live article with pending changes uses the update dialog and unpublish confirms separately', async () => {
+    api.getHealthResource.mockResolvedValue(liveArticle());
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish updated draft' }));
+    expect(await screen.findByRole('dialog', { name: 'Publish the updated draft?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unpublish' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Unpublish this article?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
+    await waitFor(() => expect(api.unpublishHealthResource).toHaveBeenCalledWith(ART, 3));
+  });
+
+  it('publication is disabled while there are unsaved edits', async () => {
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'Changed' } });
+    expect(screen.getByRole('button', { name: 'Publish article' })).toBeDisabled();
+    expect(screen.getByText(/Save your changes before publishing/)).toBeInTheDocument();
+  });
+
+  it('lists what is missing before publication, including the unavailable cover', async () => {
+    api.getHealthResource.mockResolvedValue(article());
+    await openArticle('SUPER_ADMIN');
+    expect(screen.getByText('Add a cover image (media storage is not yet configured).')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish article' })).toBeDisabled();
+  });
+
+  it('publication is enabled only once every required item is complete', async () => {
+    await openArticle('SUPER_ADMIN');
+    expect(screen.getByRole('button', { name: 'Publish article' })).toBeEnabled();
+  });
+});
+
+describe('preview', () => {
+  it('shows the saved draft as a preview and publishes nothing', async () => {
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    expect(await screen.findByText(/Previewing the saved draft \(version 3\)/)).toBeInTheDocument();
+    const preview = screen.getByRole('article', { name: 'Article preview' });
+    expect(within(preview).getByRole('heading', { name: 'Walking basics' })).toBeInTheDocument();
+    expect(api.publishHealthResource).not.toHaveBeenCalled();
+    expect(api.saveHealthResourceDraft).not.toHaveBeenCalled();
+  });
+
+  it('shows an error when the preview cannot be opened', async () => {
+    api.previewHealthResource.mockRejectedValueOnce(new Error('Preview is unavailable.'));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    expect(await screen.findByText('Preview is unavailable.')).toBeInTheDocument();
+  });
+});
+
+describe('revision history (read-only)', () => {
+  it('lists stored versions and recent administrative activity', async () => {
+    api.listHealthResourceVersions.mockResolvedValue({ items: [{ versionNumber: 1, state: 'PUBLISHED', title: 'Walking basics', createdAt: '2026-11-01T10:00:00Z', publishedAt: '2026-11-01T10:00:00Z' }] });
+    await openArticle('AUDITOR');
+    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+    expect(await screen.findByText('Version 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));
+    expect(await screen.findByText('No administrative activity is recorded yet.')).toBeInTheDocument();
+  });
+
+  it('shows empty history and reports a failed history load', async () => {
+    api.listHealthResourceVersions.mockRejectedValueOnce(new Error('History unavailable'));
+    await openArticle('AUDITOR');
+    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable');
+  });
+});
+
+describe('loading, errors and media', () => {
+  it('shows a loading state, then an error with retry for a failed article load', async () => {
+    api.getHealthResource.mockRejectedValueOnce(apiError(500, 'Article unavailable'));
+    renderFor('SUPER_ADMIN');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Walking basics' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Article unavailable');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { level: 2, name: /Walking basics/ })).toBeInTheDocument();
+  });
+
+  it('shows the loading message while the article is fetched', async () => {
+    api.getHealthResource.mockReturnValue(new Promise(() => {}));
+    renderFor('SUPER_ADMIN');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Walking basics' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Loading article…');
+  });
+
+  it('keeps media upload controls disabled with an explanation, and makes no upload request', async () => {
+    await openArticle('SUPER_ADMIN');
+    expect(screen.getByText(/cannot be uploaded yet/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upload cover image' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Upload video' })).toBeDisabled();
+    expect(screen.getAllByText(/Media uploads are not configured/).length).toBeGreaterThan(0);
+    expect(api.createHealthResource).not.toHaveBeenCalled();
+  });
+});

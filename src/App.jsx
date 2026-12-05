@@ -15,6 +15,7 @@ import Communication from "./Communication/Communication";
 import Profile from "./Profile/Profile";
 import Reports from "./Reports/Reports";
 import DeletionRequests from "./DeletionRequests/DeletionRequests";
+import HealthResources from "./HealthResources/HealthResources";
 import { canAccessScreen } from "./accessControl";
 
 class ScreenErrorBoundary extends Component {
@@ -47,7 +48,7 @@ class ScreenErrorBoundary extends Component {
 
 function App() {
   const [screen, setScreen] = useState(() => new URLSearchParams(window.location.search).get("screen"));
-  const protectedScreen = screen === "guest-clinicians" || screen === "allied-medical-officers" || screen === "dashboard" || screen === "role-access" || screen === "patients" || screen === "specialists" || screen === "facilities" || screen === "activities" || screen === "referrals" || screen === "system-control" || screen === "communication" || screen === "profile" || screen === "reports" || screen === "deletion-requests";
+  const protectedScreen = screen === "guest-clinicians" || screen === "allied-medical-officers" || screen === "dashboard" || screen === "role-access" || screen === "patients" || screen === "specialists" || screen === "facilities" || screen === "activities" || screen === "referrals" || screen === "system-control" || screen === "communication" || screen === "profile" || screen === "reports" || screen === "deletion-requests" || screen === "health-resources";
   const [dashboardAccess, setDashboardAccess] = useState(
     protectedScreen ? "checking" : "not-needed",
   );
@@ -132,6 +133,7 @@ function App() {
   if (screen === "communication" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Communication currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
   if (screen === "profile" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Profile currentAdmin={currentAdmin} onNavigate={navigate} onAdminChanged={setCurrentAdmin} /></ScreenErrorBoundary>;
   if (screen === "reports" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Reports currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
+  if (screen === "health-resources" && dashboardAccess === "allowed") return <ScreenErrorBoundary><HealthResources currentAdmin={currentAdmin} /></ScreenErrorBoundary>;
 
   return <AuthenticationApp onAuthenticated={handleAuthenticated} />;
 }

@@ -1,8 +1,8 @@
 export const ROLE_SCREEN_ACCESS = Object.freeze({
-  SUPER_ADMIN: ["dashboard", "users", "referrals", "activities", "reports", "role-access", "system-control", "communication", "profile", "deletion-requests"],
-  ADMIN: ["dashboard", "referrals", "activities", "communication", "profile"],
+  SUPER_ADMIN: ["dashboard", "users", "referrals", "activities", "reports", "role-access", "system-control", "communication", "profile", "deletion-requests", "health-resources"],
+  ADMIN: ["dashboard", "referrals", "activities", "communication", "profile", "health-resources"],
   SUPPORT: ["dashboard", "users", "activities", "communication", "profile"],
-  AUDITOR: ["dashboard", "users", "system-control", "profile"],
+  AUDITOR: ["dashboard", "users", "system-control", "profile", "health-resources"],
 });
 
 const USER_SCREENS = new Set(["patients", "specialists", "facilities", "guest-clinicians"]);

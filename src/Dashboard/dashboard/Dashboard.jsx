@@ -9,6 +9,7 @@ const navigation = [
   { screen: "patients", label: "Users", icon: "♙", expandable: true },
   { screen: "referrals", label: "Referrals", icon: "⇄" },
   { screen: "activities", label: "Activities", icon: "⬡" },
+  { screen: "health-resources", label: "Health Resources", icon: "✚" },
   { screen: "reports", label: "Reports", icon: "▤" },
 ];
 

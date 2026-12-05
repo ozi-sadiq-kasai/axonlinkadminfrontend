@@ -280,3 +280,32 @@ export function getAppAlliedMedicalOfficer(id) { return request(`/api/app/allied
 export function reviewAppAlliedMedicalOfficer(id, details) { return request(`/api/app/allied-medical-officers/${encodeURIComponent(id)}/review`, { method: "POST", body: details, authenticated: true }); }
 
 export function getAppGuestClinicians(page = 1) { return request(`/api/app/guest-clinicians?page=${page}`, { authenticated: true }); }
+
+// Health Resources (B5). Paths mirror the Admin backend routes under /api/app/health-resources. Backend role checks
+// remain authoritative; the console only hides or disables controls that the backend would refuse.
+const healthResourcePath = (suffix = "") => `/api/app/health-resources${suffix}`;
+const healthQuery = (params = {}) => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+};
+const articlePath = (articleId, suffix = "") => healthResourcePath(`/${encodeURIComponent(articleId)}${suffix}`);
+
+export const listHealthResources = (params = {}) => request(`${healthResourcePath()}${healthQuery(params)}`, { authenticated: true });
+export const getHealthResource = (articleId) => request(articlePath(articleId), { authenticated: true });
+export const createHealthResource = (body) => request(healthResourcePath(), { method: "POST", body, authenticated: true });
+export const saveHealthResourceDraft = (articleId, body) => request(articlePath(articleId, "/draft"), { method: "PUT", body, authenticated: true });
+export const previewHealthResource = (articleId) => request(articlePath(articleId, "/preview"), { authenticated: true });
+export const publishHealthResource = (articleId, expectedVersion) => request(articlePath(articleId, "/publish"), { method: "POST", body: { expectedVersion }, authenticated: true });
+export const unpublishHealthResource = (articleId, expectedVersion) => request(articlePath(articleId, "/unpublish"), { method: "POST", body: { expectedVersion }, authenticated: true });
+export const archiveHealthResource = (articleId, expectedVersion) => request(articlePath(articleId, "/archive"), { method: "POST", body: { expectedVersion }, authenticated: true });
+export const listHealthResourceVersions = (articleId) => request(articlePath(articleId, "/versions"), { authenticated: true });
+export const getHealthResourceVersion = (articleId, versionNumber) => request(articlePath(articleId, `/versions/${Number(versionNumber)}`), { authenticated: true });
+export const listHealthResourceRevisions = (articleId, params = {}) => request(`${articlePath(articleId, "/revisions")}${healthQuery(params)}`, { authenticated: true });
+export const getHealthResourceRevision = (articleId, revisionId) => request(articlePath(articleId, `/revisions/${encodeURIComponent(revisionId)}`), { authenticated: true });
+// Media: prepared but not called while MEDIA_UPLOADS_CONFIGURED is false (phase B6).
+export const requestHealthResourceMediaUpload = (body) => request(healthResourcePath("/media"), { method: "POST", body, authenticated: true });
+export const reorderHealthResource = (articleId, expectedVersion, displayOrder) => request(articlePath(articleId, "/order"), { method: "POST", body: { expectedVersion, displayOrder }, authenticated: true });
