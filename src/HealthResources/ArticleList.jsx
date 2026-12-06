@@ -88,7 +88,6 @@ export default function ArticleList({ capabilities, onOpen, onCreate }) {
                 <th scope="col">Status</th>
                 <th scope="col">Last modified</th>
                 <th scope="col">First published</th>
-                <th scope="col">Order</th>
                 <th scope="col"><span className="hr-visually-hidden">Actions</span></th>
               </tr>
             </thead>
@@ -111,7 +110,6 @@ export default function ArticleList({ capabilities, onOpen, onCreate }) {
                     </td>
                     <td>{formatAdminDate(item.updatedAt)}</td>
                     <td>{formatCalendarDate(item.firstPublishedAt)}</td>
-                    <td>{item.displayOrder}</td>
                     <td className="hr-table__actions">
                       <button type="button" className="hr-button hr-button--ghost hr-button--small" onClick={() => onOpen(item.id)} aria-label={`${capabilities.canDraft ? "Edit" : "View"} ${title}`}>
                         {capabilities.canDraft ? "Edit" : "View"}

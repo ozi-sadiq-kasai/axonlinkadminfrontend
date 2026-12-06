@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   listHealthResources: vi.fn(), getHealthResource: vi.fn(), createHealthResource: vi.fn(), saveHealthResourceDraft: vi.fn(),
   previewHealthResource: vi.fn(), publishHealthResource: vi.fn(), unpublishHealthResource: vi.fn(), archiveHealthResource: vi.fn(),
-  reorderHealthResource: vi.fn(), listHealthResourceVersions: vi.fn(), getHealthResourceVersion: vi.fn(),
+  listHealthResourceVersions: vi.fn(), getHealthResourceVersion: vi.fn(),
   listHealthResourceRevisions: vi.fn(), getHealthResourceRevision: vi.fn(), getDashboard: vi.fn(),
 }));
 vi.mock('../authentication/authApi', () => api);
@@ -62,7 +62,6 @@ beforeEach(() => {
   api.publishHealthResource.mockResolvedValue({ version: 4 });
   api.unpublishHealthResource.mockResolvedValue({ version: 4 });
   api.archiveHealthResource.mockResolvedValue({ version: 4 });
-  api.reorderHealthResource.mockResolvedValue({ version: 4 });
   api.previewHealthResource.mockResolvedValue({ articleId: ART, source: 'draft', version: 3, article: draftRow({ coverMediaId: COVER }) });
   api.listHealthResourceVersions.mockResolvedValue({ items: [] });
   api.listHealthResourceRevisions.mockResolvedValue({ items: [], page: 1, limit: 20, total: 0 });
