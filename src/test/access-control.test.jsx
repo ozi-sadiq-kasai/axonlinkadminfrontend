@@ -10,7 +10,7 @@ import {canAccessScreen,visibleForRole} from "../accessControl";
 
 describe("Admin authorization",()=>{
  beforeEach(()=>getCurrentAdmin.mockReset());
- it("maps user-directory screens through role permissions",()=>{expect(canAccessScreen("SUPER_ADMIN","patients")).toBe(true);expect(canAccessScreen("ADMIN","patients")).toBe(false);expect(visibleForRole("AUDITOR",[{screen:"system-control"},{screen:"communication"}])).toEqual([{screen:"system-control"}])});
+ it("maps user-directory screens through role permissions",()=>{expect(canAccessScreen("SUPER_ADMIN","patients")).toBe(true);expect(canAccessScreen("ADMIN","patients")).toBe(false);expect(visibleForRole("AUDITOR",[{screen:"system-control"},{screen:"communication"}])).toEqual([{screen:"system-control"},{screen:"communication"}]);expect(canAccessScreen("AUDITOR","communication")).toBe(false);expect(canAccessScreen("AUDITOR","health-resources")).toBe(true)});
  it("shows loading while checking a protected session",async()=>{let resolve;getCurrentAdmin.mockReturnValue(new Promise(done=>{resolve=done}));history.replaceState({},"","/?screen=dashboard");render(<App/>);expect(screen.getByText("Checking your admin session…")).toBeInTheDocument();resolve({role:"SUPER_ADMIN"});expect(await screen.findByText("Admin dashboard")).toBeInTheDocument()});
  it("blocks a direct route that the signed-in role cannot access",async()=>{getCurrentAdmin.mockResolvedValue({role:"ADMIN"});history.replaceState({},"","/?screen=patients");render(<App/>);expect(await screen.findByText("Access restricted")).toBeInTheDocument()});
 });

@@ -127,11 +127,12 @@ describe('navigation entry', () => {
     appointmentTrend: [{ label: '00:00', value: 0 }], referralTrend: [], attentionNeeded: [], recentActivities: [], topFacilities: [], topSpecialists: [],
   };
 
-  it('shows Health Resources in the sidebar for ADMIN', async () => {
+  it('has no separate Health Resources sidebar item; it lives under Communication', async () => {
     api.getDashboard.mockResolvedValue(dashboardPayload);
     render(<Dashboard currentAdmin={{ id: 'a', role: 'ADMIN' }} />);
     await screen.findByText('Total Patients');
-    expect(screen.getByText('Health Resources')).toBeInTheDocument();
+    expect(screen.queryByText('Health Resources')).not.toBeInTheDocument();
+    expect(screen.getByText('Communication')).toBeInTheDocument();
   });
 
   it('hides Health Resources from SUPPORT', async () => {

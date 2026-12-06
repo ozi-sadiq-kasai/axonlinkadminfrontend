@@ -15,8 +15,7 @@ import Communication from "./Communication/Communication";
 import Profile from "./Profile/Profile";
 import Reports from "./Reports/Reports";
 import DeletionRequests from "./DeletionRequests/DeletionRequests";
-import HealthResources from "./HealthResources/HealthResources";
-import { canAccessScreen } from "./accessControl";
+import { canAccessScreen, canOpenScreen } from "./accessControl";
 
 class ScreenErrorBoundary extends Component {
   constructor(props) {
@@ -55,7 +54,7 @@ function App() {
   const [currentAdmin, setCurrentAdmin] = useState(null);
 
   function navigate(nextScreen) {
-    if (currentAdmin && !canAccessScreen(currentAdmin.role, nextScreen)) {
+    if (currentAdmin && !canOpenScreen(currentAdmin.role, nextScreen)) {
       window.history.pushState({}, "", "?screen=dashboard");
       setScreen("dashboard");
       return;
@@ -94,7 +93,7 @@ function App() {
     return <div className="session-loading">Checking your admin session…</div>;
   }
 
-  if (protectedScreen && dashboardAccess === "allowed" && currentAdmin && !canAccessScreen(currentAdmin.role, screen)) {
+  if (protectedScreen && dashboardAccess === "allowed" && currentAdmin && !canOpenScreen(currentAdmin.role, screen)) {
     return (
       <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "#f6f6f6", fontFamily: "Arial, sans-serif" }}>
         <section style={{ maxWidth: 560, padding: 28, borderRadius: 12, background: "white", boxShadow: "0 8px 30px rgba(0,0,0,.08)" }}>
@@ -131,9 +130,10 @@ function App() {
   if (screen === "referrals" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Referrals currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
   if (screen === "system-control" && dashboardAccess === "allowed") return <ScreenErrorBoundary><SystemControl currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
   if (screen === "communication" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Communication currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
+  // Health Resources now lives inside Communication. Older links to ?screen=health-resources open its tab directly.
+  if (screen === "health-resources" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Communication currentAdmin={currentAdmin} onNavigate={navigate} initialTab="health-resources" /></ScreenErrorBoundary>;
   if (screen === "profile" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Profile currentAdmin={currentAdmin} onNavigate={navigate} onAdminChanged={setCurrentAdmin} /></ScreenErrorBoundary>;
   if (screen === "reports" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Reports currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
-  if (screen === "health-resources" && dashboardAccess === "allowed") return <ScreenErrorBoundary><HealthResources currentAdmin={currentAdmin} /></ScreenErrorBoundary>;
 
   return <AuthenticationApp onAuthenticated={handleAuthenticated} />;
 }

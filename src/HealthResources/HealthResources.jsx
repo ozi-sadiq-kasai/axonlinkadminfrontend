@@ -7,7 +7,9 @@ import "./healthResources.css";
 
 // Container for the Health Resources section. It owns the view (list, new article, or one article) and blocks any
 // navigation that would discard unsaved editor changes.
-export default function HealthResources({ currentAdmin }) {
+// embedded: rendered inside the Communication screen, which already provides the page header and sidebar.
+export default function HealthResources({ currentAdmin, embedded = false }) {
+  const Page = embedded ? "div" : "main";
   const capabilities = capabilitiesFor(currentAdmin?.role);
   const [view, setView] = useState({ mode: "list" });
   const [editorKey, setEditorKey] = useState(0);
@@ -32,14 +34,14 @@ export default function HealthResources({ currentAdmin }) {
   };
 
   if (!capabilities.canRead) {
-    return <main className="hr-page"><p className="hr-alert" role="alert">You do not have access to Health Resources.</p></main>;
+    return <Page className="hr-page"><p className="hr-alert" role="alert">You do not have access to Health Resources.</p></Page>;
   }
 
   return (
-    <main className="hr-page">
+    <Page className="hr-page">
       <header className="hr-page__header">
         <div>
-          <h1>Health Resources</h1>
+          {embedded ? null : <h1>Health Resources</h1>}
           <p className="hr-muted">Articles shown to patients in the app. Drafts never appear to patients until published.</p>
         </div>
       </header>
@@ -75,6 +77,6 @@ export default function HealthResources({ currentAdmin }) {
       >
         <p>You have unsaved changes to this article. Leaving now discards them. Save the draft first to keep them.</p>
       </ConfirmDialog>
-    </main>
+    </Page>
   );
 }
