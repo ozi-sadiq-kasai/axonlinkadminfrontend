@@ -42,7 +42,7 @@ export default function HealthResources({ currentAdmin, embedded = false }) {
       <header className="hr-page__header">
         <div>
           {embedded ? null : <h1>Health Resources</h1>}
-          <p className="hr-muted">Articles shown to patients in the app. Drafts never appear to patients until published.</p>
+          <p className="hr-muted">Health resources shown to patients and clinicians in the app. Drafts are not visible until published.</p>
         </div>
       </header>
 
