@@ -148,3 +148,11 @@ button.hr-timeline__item small { color: var(--hr-text); font-size: 13px; }
   .hr-savebar { position: static; }
   .hr-dialog { padding: 16px; }
 }
+
+.hr-segmented { display: inline-flex; border: 1px solid var(--hr-border); border-radius: 10px; overflow: hidden; }
+.hr-segmented__option { position: relative; padding: 8px 16px; cursor: pointer; font-size: 14px; }
+.hr-segmented__option input { position: absolute; opacity: 0; pointer-events: none; }
+.hr-segmented__option:has(input:checked) { background: var(--hr-tint); color: var(--hr-primary); font-weight: 600; }
+.hr-segmented__option:has(input:focus-visible) { outline: 2px solid var(--hr-primary); outline-offset: -2px; }
+.hr-render__pdf { display: block; width: 100%; height: 70vh; min-height: 420px; border: 1px solid var(--hr-border); border-radius: 10px; margin: 12px 0; }
+

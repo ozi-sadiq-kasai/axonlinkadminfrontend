@@ -10,7 +10,7 @@ import PublicationPanel from "./PublicationPanel";
 import RevisionHistory from "./RevisionHistory";
 import {
   HEALTH_RESOURCE_LIMITS, articleStateOf, draftPayloadFromForm, editorSourceOf, emptyForm, formFromRow, formatAdminDate,
-  ADMIN_REQUEST_LIMIT_BYTES, payloadBytes, publicationRequirements, serializeForm, slugFromTitle, validateFormForDraft,
+  ADMIN_REQUEST_LIMIT_BYTES, CONTENT_TYPE, isPdfForm, payloadBytes, publicationRequirements, serializeForm, slugFromTitle, validateFormForDraft,
 } from "./healthResourceModel";
 
 // The editor works on a local copy. Saving writes a draft with the version it loaded (expectedVersion). A live article is
@@ -333,6 +333,27 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
             {saveNotice ? <p className="hr-success-inline" role="status">{saveNotice}</p> : null}
 
             <fieldset className="hr-fieldset" disabled={readOnly || saving}>
+              <section className="hr-section" aria-labelledby="hr-type-heading">
+                <h3 id="hr-type-heading">Content type</h3>
+                {isNew ? (
+                  <>
+                    <div className="hr-segmented" role="radiogroup" aria-label="Content type">
+                      <label className="hr-segmented__option">
+                        <input type="radio" name="hr-content-type" value={CONTENT_TYPE.WRITTEN} checked={!isPdfForm(form)} onChange={() => update({ contentType: CONTENT_TYPE.WRITTEN, documentMediaId: null })} />
+                        <span>Write Article</span>
+                      </label>
+                      <label className="hr-segmented__option">
+                        <input type="radio" name="hr-content-type" value={CONTENT_TYPE.PDF} checked={isPdfForm(form)} onChange={() => update({ contentType: CONTENT_TYPE.PDF, blocks: [] })} />
+                        <span>Publish PDF</span>
+                      </label>
+                    </div>
+                    <p className="hr-field__hint">Choose before the first save. It cannot be changed afterwards.</p>
+                  </>
+                ) : (
+                  <p className="hr-muted">{isPdfForm(form) ? "Publish PDF. The original PDF is published unchanged." : "Write Article. Written in the article editor."} This cannot be changed after the first save.</p>
+                )}
+              </section>
+
               <section className="hr-section" aria-labelledby="hr-details">
                 <h3 id="hr-details">Article details</h3>
                 <label className="hr-field">
@@ -392,11 +413,19 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
                 <p className="hr-field__hint">A video is shown once at the top of the article in the app. It is not a content block.</p>
               </section>
 
+              {isPdfForm(form) ? (
+                <section className="hr-section" aria-labelledby="hr-pdf-heading">
+                  <h3 id="hr-pdf-heading">Original PDF</h3>
+                  <MediaField label="PDF document" kind="DOCUMENT" mediaId={form.documentMediaId} required onUploaded={(id) => update({ documentMediaId: id })} onClear={() => update({ documentMediaId: null })} disabled={readOnly} helpText="PDF, up to 20 MiB. Shown in the app exactly as uploaded. Replacing it on a draft does not change the published version." />
+                  <p className="hr-field__hint">The PDF is shown unchanged, with its own formatting, images and diagrams. Text is not extracted or converted.</p>
+                </section>
+              ) : (
               <section className="hr-section" aria-labelledby="hr-content-heading">
                 <h3 id="hr-content-heading">Article content</h3>
                 <p className="hr-muted hr-small">Content size: {checks.contentBytes < 1024 ? 'less than 1' : Math.round(checks.contentBytes / 1024)} KB of {HEALTH_RESOURCE_LIMITS.serializedContentBytes / 1024} KB.</p>
                 <BlockEditor blocks={form.blocks} onChange={(blocks) => update({ blocks })} disabled={readOnly || saving} blockErrors={checks.blockErrors} />
               </section>
+              )}
 
               <section className="hr-section" aria-labelledby="hr-refs-heading">
                 <h3 id="hr-refs-heading">References</h3>

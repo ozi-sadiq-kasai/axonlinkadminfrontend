@@ -74,6 +74,7 @@ export default function ArticleRenderer({ article, label, mediaUrls = {} }) {
   const coverUrl = article?.coverMediaId ? mediaUrls[article.coverMediaId] : null;
   const videoUrl = article?.videoMediaId ? mediaUrls[article.videoMediaId] : null;
   const thumbnailUrl = article?.videoThumbnailMediaId ? mediaUrls[article.videoThumbnailMediaId] : null;
+  const pdfUrl = article?.documentMediaId ? mediaUrls[article.documentMediaId] : null;
   return (
     <article className="hr-render" aria-label={label || "Article preview"}>
       <p className="hr-render__brand">Axonlink · Health Resources</p>
@@ -99,9 +100,17 @@ export default function ArticleRenderer({ article, label, mediaUrls = {} }) {
         )
       ) : null}
       {article?.introduction ? <p className="hr-render__intro">{article.introduction}</p> : null}
-      <div className="hr-render__body">
-        {blocks.map((block, index) => <Block key={index} block={block} mediaUrls={mediaUrls} />)}
-      </div>
+      {article?.contentType === "PDF" ? (
+        pdfUrl ? (
+          <iframe className="hr-render__pdf" src={pdfUrl} title="Original PDF, as shown in the app" />
+        ) : (
+          <div className="hr-render__placeholder">The PDF is not available to preview.</div>
+        )
+      ) : (
+        <div className="hr-render__body">
+          {blocks.map((block, index) => <Block key={index} block={block} mediaUrls={mediaUrls} />)}
+        </div>
+      )}
       {article?.references?.length ? (
         <section className="hr-render__references">
           <h3>References</h3>

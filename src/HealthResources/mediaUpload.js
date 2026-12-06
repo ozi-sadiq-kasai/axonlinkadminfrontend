@@ -7,6 +7,8 @@ export const MEDIA_RULES = Object.freeze({
   ILLUSTRATION: { label: "image", types: ["image/jpeg", "image/png", "image/webp"], maxBytes: 5 * MIB },
   VIDEO: { label: "video", types: ["video/mp4"], maxBytes: 100 * MIB },
   VIDEO_THUMBNAIL: { label: "video thumbnail", types: ["image/jpeg", "image/png", "image/webp"], maxBytes: 2 * MIB },
+  // Must match the App backend ceiling (MEDIA_CEILINGS.documentBytes). Storage enforces the same limit in the upload policy.
+  DOCUMENT: { label: "PDF document", types: ["application/pdf"], maxBytes: 20 * MIB },
 });
 
 export class MediaUploadError extends Error {

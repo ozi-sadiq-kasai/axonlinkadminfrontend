@@ -172,6 +172,56 @@ describe('list, filtering and pagination', () => {
   });
 });
 
+describe('content type: Write Article or Publish PDF', () => {
+  it('defaults to Write Article, and choosing Publish PDF replaces the body editor with the PDF section', async () => {
+    renderFor('SUPER_ADMIN');
+    fireEvent.click(await screen.findByRole('button', { name: 'New article' }));
+    expect(screen.getByRole('radio', { name: 'Write Article' })).toBeChecked();
+    expect(screen.getByRole('heading', { name: 'Article content' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Publish PDF' }));
+    expect(screen.getByRole('heading', { name: 'Original PDF' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Article content' })).not.toBeInTheDocument();
+  });
+
+  it('creates a PDF article with no written blocks and the content type', async () => {
+    api.createHealthResource.mockResolvedValue({ id: 'pdf-id', version: 1 });
+    api.getHealthResource.mockResolvedValue(article({ id: 'pdf-id' }));
+    renderFor('SUPER_ADMIN');
+    fireEvent.click(await screen.findByRole('button', { name: 'New article' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Publish PDF' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Title/ }), { target: { value: 'Walking guide' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Summary/ }), { target: { value: 'Start small.' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Author name/ }), { target: { value: 'Dr Example' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Category/ }), { target: { value: 'Activity' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create article' }));
+    await waitFor(() => expect(api.createHealthResource).toHaveBeenCalledTimes(1));
+    expect(api.createHealthResource.mock.calls[0][0]).toMatchObject({
+      contentType: 'PDF', documentMediaId: null, content: { schemaVersion: 1, blocks: [] },
+    });
+  });
+
+  it('a saved PDF article shows its content type as fixed, with no type choice', async () => {
+    api.getHealthResource.mockResolvedValue(article({ draft: draftRow({ contentType: 'PDF', content: { schemaVersion: 1, blocks: [] } }) }));
+    await openArticle('SUPER_ADMIN');
+    expect(screen.queryByRole('radio', { name: 'Publish PDF' })).not.toBeInTheDocument();
+    expect(screen.getByText(/This cannot be changed after the first save/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Original PDF' })).toBeInTheDocument();
+  });
+
+  it('the preview shows the original PDF from its read URL', async () => {
+    api.getHealthResource.mockResolvedValue(article({ draft: draftRow({ contentType: 'PDF', documentMediaId: 'doc-1', content: { schemaVersion: 1, blocks: [] } }) }));
+    api.previewHealthResource.mockResolvedValueOnce({
+      articleId: ART, source: 'draft', version: 3,
+      article: draftRow({ contentType: 'PDF', documentMediaId: 'doc-1', content: { schemaVersion: 1, blocks: [] } }),
+      mediaUrls: { 'doc-1': 'https://cdn.test/guide.pdf' },
+    });
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    const preview = await screen.findByRole('article', { name: 'Article preview' });
+    expect(preview.querySelector('iframe.hr-render__pdf')).toHaveAttribute('src', 'https://cdn.test/guide.pdf');
+  });
+});
+
 describe('creation', () => {
   it('derives the slug from the title and creates the article with a heading block', async () => {
     api.createHealthResource.mockResolvedValue({ id: 'new-id', version: 1 });

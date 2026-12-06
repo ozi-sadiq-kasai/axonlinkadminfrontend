@@ -148,7 +148,12 @@ export function blocksFromContent(content) {
   });
 }
 
+// Content type is chosen before the first save and fixed afterwards. Written articles use blocks; PDF articles use one PDF.
+export const CONTENT_TYPE = Object.freeze({ WRITTEN: "WRITTEN", PDF: "PDF" });
+
 export const emptyForm = () => ({
+  contentType: CONTENT_TYPE.WRITTEN,
+  documentMediaId: null,
   slug: "",
   title: "",
   category: "",
@@ -168,6 +173,8 @@ export const emptyForm = () => ({
 export function formFromRow(row) {
   if (!row) return emptyForm();
   return {
+    contentType: row.contentType === CONTENT_TYPE.PDF ? CONTENT_TYPE.PDF : CONTENT_TYPE.WRITTEN,
+    documentMediaId: row.documentMediaId ?? null,
     slug: row.slug ?? "",
     title: row.title ?? "",
     category: row.category ?? "",
@@ -193,7 +200,7 @@ export function editorSourceOf(article) {
   return { source: "none", row: null };
 }
 
-const FORM_FIELDS = ["slug", "title", "category", "introduction", "authorName", "authorCredentials", "medicalReviewerName", "medicalReviewerCredentials", "coverImageAlt", "coverMediaId", "videoMediaId", "videoThumbnailMediaId", "references", "blocks"];
+const FORM_FIELDS = ["contentType", "documentMediaId", "slug", "title", "category", "introduction", "authorName", "authorCredentials", "medicalReviewerName", "medicalReviewerCredentials", "coverImageAlt", "coverMediaId", "videoMediaId", "videoThumbnailMediaId", "references", "blocks"];
 
 // Stable serialisation for unsaved-change detection. Block identifiers are excluded so re-rendering never looks like a change.
 export function serializeForm(form) {
@@ -213,9 +220,14 @@ const optional = (value) => {
 };
 
 // Draft save payload. Empty optional values are sent as null; the backend treats missing required values as draft gaps.
+export const isPdfForm = (form) => form.contentType === CONTENT_TYPE.PDF;
+
 export function draftPayloadFromForm(form, expectedVersion) {
+  const pdf = isPdfForm(form);
   return {
     expectedVersion,
+    contentType: form.contentType,
+    documentMediaId: pdf ? form.documentMediaId || null : null,
     slug: form.slug.trim(),
     title: form.title.trim(),
     category: optional(form.category),
@@ -231,7 +243,7 @@ export function draftPayloadFromForm(form, expectedVersion) {
     references: form.references
       .filter((reference) => reference.text.trim() || reference.url.trim())
       .map((reference) => ({ text: reference.text.trim(), ...(reference.url.trim() ? { url: reference.url.trim() } : {}) })),
-    content: contentFromBlocks(form.blocks),
+    content: pdf ? { schemaVersion: 1, blocks: [] } : contentFromBlocks(form.blocks),
   };
 }
 
@@ -279,13 +291,15 @@ export function validateFormForDraft(form) {
     }
   });
 
+  // A PDF article sends no written blocks, so the block rules do not apply to it.
+  const pdf = isPdfForm(form);
   const blockErrors = {};
-  if (form.blocks.length > HEALTH_RESOURCE_LIMITS.blocks) blockErrors.__article = `Use at most ${HEALTH_RESOURCE_LIMITS.blocks} content blocks.`;
-  for (const block of form.blocks) {
+  if (!pdf && form.blocks.length > HEALTH_RESOURCE_LIMITS.blocks) blockErrors.__article = `Use at most ${HEALTH_RESOURCE_LIMITS.blocks} content blocks.`;
+  for (const block of pdf ? [] : form.blocks) {
     const problems = blockProblems(block);
     if (problems.length) blockErrors[block.id] = problems;
   }
-  const size = payloadBytes(contentFromBlocks(form.blocks));
+  const size = pdf ? 0 : payloadBytes(contentFromBlocks(form.blocks));
   const contentTooLarge = size > HEALTH_RESOURCE_LIMITS.serializedContentBytes;
   const blocking = Object.keys(fieldErrors).length > 0 || Object.keys(blockErrors).length > 0 || contentTooLarge;
   return { fieldErrors, blockErrors, contentBytes: size, contentTooLarge, blocking };
@@ -353,7 +367,11 @@ export function publicationRequirements(form) {
   if (!form.authorName.trim()) missing.push("Add the author's name.");
   if (!form.coverMediaId) missing.push("Add a cover image.");
   if (form.coverMediaId && !form.coverImageAlt.trim()) missing.push("Describe the cover image for people using screen readers.");
-  if (!form.blocks.some((block) => !block.unsupported)) missing.push("Add at least one content block.");
+  if (isPdfForm(form)) {
+    if (!form.documentMediaId) missing.push("Upload the PDF to publish.");
+  } else if (!form.blocks.some((block) => !block.unsupported)) {
+    missing.push("Add at least one content block.");
+  }
   if (!form.references.some((reference) => reference.text.trim())) missing.push("Add at least one reference.");
   return missing;
 }
