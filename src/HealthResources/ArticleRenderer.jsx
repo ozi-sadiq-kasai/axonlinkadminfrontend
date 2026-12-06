@@ -1,7 +1,8 @@
 import { RUN_STYLES, styleKeyOf, formatCalendarDate } from "./healthResourceModel";
 
-// Renders an article the way the patient app presents it. Used for preview and for read-only history. It never
-// fetches media: until media storage is configured, artwork and video show labelled placeholders.
+// Renders an article the way the patient app presents it. Used for preview and for read-only history.
+// Media is shown from mediaUrls, the admin-only read URLs returned with a preview. Where a URL is not available
+// (for example in read-only history, or a media item not yet finalised), a labelled placeholder is shown instead.
 
 function Runs({ runs = [] }) {
   return (
@@ -18,7 +19,7 @@ function Runs({ runs = [] }) {
   );
 }
 
-function Block({ block }) {
+function Block({ block, mediaUrls }) {
   if (block.type === "heading") {
     const Tag = block.level === 3 ? "h4" : "h3";
     return <Tag className="hr-render__heading">{block.text}</Tag>;
@@ -54,13 +55,25 @@ function Block({ block }) {
     );
   }
   if (block.type === "image") {
-    return <div className="hr-render__placeholder">Image placeholder{block.alt ? `: ${block.alt}` : ""}. Images appear in the app once media storage is configured.</div>;
+    const url = block.mediaId ? mediaUrls?.[block.mediaId] : null;
+    if (!url) {
+      return <div className="hr-render__placeholder">Image{block.alt ? `: ${block.alt}` : ""} is not available to preview.</div>;
+    }
+    return (
+      <figure className="hr-render__figure">
+        <img className="hr-render__image" src={url} alt={block.alt || ""} />
+        {block.caption ? <figcaption>{block.caption}</figcaption> : null}
+      </figure>
+    );
   }
   return <div className="hr-render__placeholder">This content block is kept unchanged and is not shown by this preview.</div>;
 }
 
-export default function ArticleRenderer({ article, label }) {
+export default function ArticleRenderer({ article, label, mediaUrls = {} }) {
   const blocks = article?.content?.blocks || [];
+  const coverUrl = article?.coverMediaId ? mediaUrls[article.coverMediaId] : null;
+  const videoUrl = article?.videoMediaId ? mediaUrls[article.videoMediaId] : null;
+  const thumbnailUrl = article?.videoThumbnailMediaId ? mediaUrls[article.videoThumbnailMediaId] : null;
   return (
     <article className="hr-render" aria-label={label || "Article preview"}>
       <p className="hr-render__brand">Axonlink · Health Resources</p>
@@ -69,17 +82,25 @@ export default function ArticleRenderer({ article, label }) {
         {article?.publishedAt ? formatCalendarDate(article.publishedAt) : "Not yet published"}
         {article?.authorName ? ` · ${article.authorName}` : ""}
       </p>
-      {article?.videoMediaId ? (
-        <div className="hr-render__placeholder hr-render__placeholder--video">Video placeholder. Playback appears in the app once media storage is configured.</div>
-      ) : null}
       {article?.coverMediaId ? (
-        <div className="hr-render__placeholder hr-render__placeholder--cover">Cover image{article.coverImageAlt ? `: ${article.coverImageAlt}` : ""} (not available until media storage is configured)</div>
+        coverUrl ? (
+          <img className="hr-render__cover" src={coverUrl} alt={article.coverImageAlt || ""} />
+        ) : (
+          <div className="hr-render__placeholder hr-render__placeholder--cover">Cover image{article.coverImageAlt ? `: ${article.coverImageAlt}` : ""} is not available to preview.</div>
+        )
       ) : (
         <div className="hr-render__placeholder hr-render__placeholder--cover">No cover image selected. Publication requires one.</div>
       )}
+      {article?.videoMediaId ? (
+        videoUrl ? (
+          <video className="hr-render__video" controls preload="metadata" src={videoUrl} poster={thumbnailUrl || undefined} />
+        ) : (
+          <div className="hr-render__placeholder hr-render__placeholder--video">Video is not available to preview.</div>
+        )
+      ) : null}
       {article?.introduction ? <p className="hr-render__intro">{article.introduction}</p> : null}
       <div className="hr-render__body">
-        {blocks.map((block, index) => <Block key={index} block={block} />)}
+        {blocks.map((block, index) => <Block key={index} block={block} mediaUrls={mediaUrls} />)}
       </div>
       {article?.references?.length ? (
         <section className="hr-render__references">

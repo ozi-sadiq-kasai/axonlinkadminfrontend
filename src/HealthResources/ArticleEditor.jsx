@@ -469,7 +469,7 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
                         ? "Previewing the live published version. No draft is waiting."
                         : "Nothing to preview yet."}
                   </p>
-                  {preview.article ? <ArticleRenderer article={preview.article} label="Article preview" /> : null}
+                  {preview.article ? <ArticleRenderer article={preview.article} mediaUrls={preview.mediaUrls} label="Article preview" /> : null}
                 </div>
               ) : null}
             </section>

@@ -416,6 +416,30 @@ describe('preview', () => {
     expect(api.saveHealthResourceDraft).not.toHaveBeenCalled();
   });
 
+  it('renders the cover, video and embedded images from preview URLs, and hides video when none is uploaded', async () => {
+    api.previewHealthResource.mockResolvedValueOnce({
+      articleId: ART, source: 'draft', version: 3,
+      article: draftRow({ coverMediaId: COVER, videoMediaId: 'vid-1', videoThumbnailMediaId: null, content: { schemaVersion: 1, blocks: [{ id: 'b1', type: 'image', mediaId: 'img-1', alt: 'Walkers', caption: '' }] } }),
+      mediaUrls: { [COVER]: 'https://cdn.test/cover.jpg', 'vid-1': 'https://cdn.test/video.mp4', 'img-1': 'https://cdn.test/inline.jpg' },
+    });
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    const preview = await screen.findByRole('article', { name: 'Article preview' });
+    expect(preview.querySelector('img.hr-render__cover')).toHaveAttribute('src', 'https://cdn.test/cover.jpg');
+    expect(preview.querySelector('video')).toHaveAttribute('src', 'https://cdn.test/video.mp4');
+    expect(preview.querySelector('figure img')).toHaveAttribute('src', 'https://cdn.test/inline.jpg');
+  });
+
+  it('hides the video element when the article has no video', async () => {
+    api.previewHealthResource.mockResolvedValueOnce({
+      articleId: ART, source: 'draft', version: 3, article: draftRow({ coverMediaId: COVER, videoMediaId: null }), mediaUrls: { [COVER]: 'https://cdn.test/cover.jpg' },
+    });
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    const preview = await screen.findByRole('article', { name: 'Article preview' });
+    expect(preview.querySelector('video')).toBeNull();
+  });
+
   it('shows an error when the preview cannot be opened', async () => {
     api.previewHealthResource.mockRejectedValueOnce(new Error('Preview is unavailable.'));
     await openArticle('SUPER_ADMIN');
