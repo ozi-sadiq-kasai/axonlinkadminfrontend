@@ -1,4 +1,5 @@
 import { classificationDisplayLabel } from "../utils/classificationDisplay";
+import { UsersSubmenu } from "../navigation/UsersSubmenu";
 import { useEffect as useReactEffect, useState } from "react";
 import {
   getAppFacilities,
@@ -42,11 +43,7 @@ function Shell({ currentAdmin, onNavigate, children, heading = "Facilities" }) {
         <small>MAIN</small>
         <button onClick={() => onNavigate("dashboard")}>▦ Dashboard</button>
         <button className="active">♧ Users</button>
-        <div>
-          <button onClick={() => onNavigate("patients")}>Patients</button>
-          <button onClick={() => onNavigate("specialists")}>Specialist</button>
-          <b>Facilities</b>
-        </div>
+        <UsersSubmenu role={currentAdmin?.role} activeScreen="facilities" onNavigate={onNavigate} />
         <button>♧ Referrals</button>
         <button>⬡ Activities</button>
         <button>▥ Reports</button>

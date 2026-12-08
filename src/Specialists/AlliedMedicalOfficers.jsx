@@ -17,7 +17,7 @@ function AlliedProfile({ id, currentAdmin, onNavigate, onBack }) {
     LICENCE: { url: credential.licenceUrl, name: credential.licenceName, label: "Professional Licence", status: credential.licenceStatus, rejectionReason: credential.licenceRejectionReason }
   } : {};
   const selected = documents[documentType];
-  return <Shell currentAdmin={currentAdmin} onNavigate={onNavigate} pageTitle="Allied Medical Officer Profile"><div className="sp-content">
+  return <Shell currentAdmin={currentAdmin} onNavigate={onNavigate} pageTitle="Allied Medical Officer Profile" activeScreen="allied-medical-officers"><div className="sp-content">
     <button className="back" onClick={onBack}>← Back to Allied Medical Officers</button>
     <button onClick={() => load().catch(e => setError(e.message))}>Refresh credentials</button>
     {error && <p className="sp-error" role="alert">{error}</p>}
@@ -49,7 +49,7 @@ export default function AlliedMedicalOfficers({ currentAdmin, onNavigate }) {
   const filtered = useMemo(() => (rows || []).filter(row => (!status || row.status === status) && [row.firstName,row.lastName,row.email,row.category,row.profession].join(" ").toLowerCase().includes(search.trim().toLowerCase())), [rows,search,status]);
   const select = next => { window.history.pushState({}, "", `?screen=allied-medical-officers${next ? `&alliedId=${encodeURIComponent(next)}` : ""}`); setId(next); };
   if (id) return <AlliedProfile key={id} id={id} currentAdmin={currentAdmin} onNavigate={onNavigate} onBack={() => select("")} />;
-  return <Shell currentAdmin={currentAdmin} onNavigate={onNavigate} pageTitle="Allied Medical Officers"><div className="sp-content">
+  return <Shell currentAdmin={currentAdmin} onNavigate={onNavigate} pageTitle="Allied Medical Officers" activeScreen="allied-medical-officers"><div className="sp-content">
     <section className="sp-card"><div className="sp-heading"><h2>Overview</h2><input aria-label="Search Allied Medical Officers" placeholder="Search Allied Medical Officers" value={search} onChange={e => setSearch(e.target.value)} /></div>
       <div className="sp-metrics">{[["Total",rows?.length],["Pending Verification",rows?.filter(row => row.status === "PENDING_VERIFICATION").length],["Approved",rows?.filter(row => row.status === "APPROVED").length],["Rejected",rows?.filter(row => row.status === "REJECTED").length]].map(([label,value]) => <div key={label}><span>{label}</span><b>{value ?? "—"}</b></div>)}</div>
     </section>

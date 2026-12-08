@@ -8,6 +8,7 @@ import Dashboard from "./Dashboard/dashboard/Dashboard";
 import RoleAccess from "./RoleAccess/RoleAccess";
 import Patients from "./Patients/Patients";
 import Specialists from "./Specialists/Specialists";
+import MedicalOfficers from "./Specialists/MedicalOfficers";
 import Facilities from "./Facilities/Facilities";
 import { Activities, Referrals } from "./Operations/Operations";
 import SystemControl from "./SystemControl/SystemControl";
@@ -47,7 +48,7 @@ class ScreenErrorBoundary extends Component {
 
 function App() {
   const [screen, setScreen] = useState(() => new URLSearchParams(window.location.search).get("screen"));
-  const protectedScreen = screen === "guest-clinicians" || screen === "allied-medical-officers" || screen === "dashboard" || screen === "role-access" || screen === "patients" || screen === "specialists" || screen === "facilities" || screen === "activities" || screen === "referrals" || screen === "system-control" || screen === "communication" || screen === "profile" || screen === "reports" || screen === "deletion-requests" || screen === "health-resources";
+  const protectedScreen = screen === "guest-clinicians" || screen === "allied-medical-officers" || screen === "medical-officers" || screen === "dashboard" || screen === "role-access" || screen === "patients" || screen === "specialists" || screen === "facilities" || screen === "activities" || screen === "referrals" || screen === "system-control" || screen === "communication" || screen === "profile" || screen === "reports" || screen === "deletion-requests" || screen === "health-resources";
   const [dashboardAccess, setDashboardAccess] = useState(
     protectedScreen ? "checking" : "not-needed",
   );
@@ -62,6 +63,15 @@ function App() {
     window.history.pushState({}, "", `?screen=${nextScreen}`);
     setScreen(nextScreen);
   }
+
+  // Browser back and forward change the URL without going through navigate(), so keep the screen in step with it.
+  useEffect(() => {
+    function syncScreenFromUrl() {
+      setScreen(new URLSearchParams(window.location.search).get("screen"));
+    }
+    window.addEventListener("popstate", syncScreenFromUrl);
+    return () => window.removeEventListener("popstate", syncScreenFromUrl);
+  }, []);
 
   function handleAuthenticated(admin) {
     setCurrentAdmin(admin);
@@ -117,6 +127,8 @@ function App() {
   if (screen === "patients" && dashboardAccess === "allowed") {
     return <ScreenErrorBoundary><Patients currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
   }
+
+  if (screen === "medical-officers" && dashboardAccess === "allowed") return <ScreenErrorBoundary><MedicalOfficers currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
 
   if (screen === "allied-medical-officers" && dashboardAccess === "allowed") return <ScreenErrorBoundary><AlliedMedicalOfficers currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
 

@@ -2,7 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { dashboardMetricLabels, isDashboardData } from "./dashboardData";
 import { getDashboard } from "../../authentication/authApi";
 import "./dashboard.css";
-import { visibleForRole } from "../../accessControl";
+import { canOpenScreen, visibleForRole } from "../../accessControl";
+import { UsersSubmenu } from "../../navigation/UsersSubmenu";
+
+// Summary cards that open a Users subsection. Other cards stay static.
+const metricScreens = {
+  "Total Patients": "patients",
+  "Total Specialists": "specialists",
+  "Total Medical Officers": "medical-officers",
+  "Total Allied Medical Officers": "allied-medical-officers",
+  "Total Facilities": "facilities",
+};
 
 const navigation = [
   { screen: "dashboard", label: "Dashboard", icon: "▦" },
@@ -39,7 +49,7 @@ function EmptyState({ title, compact = false }) {
   );
 }
 
-function Overview({ items }) {
+function Overview({ items, role, onNavigate }) {
   const labels = dashboardMetricLabels;
 
   return (
@@ -51,8 +61,9 @@ function Overview({ items }) {
       <div className="overview-grid">
         {labels.map((label) => {
           const item = items.find((entry) => entry.label === label);
-          return (
-            <article className="metric-card" key={label}>
+          const target = metricScreens[label];
+          const content = (
+            <>
               <span>{label}</span>
               <div>
                 <strong className={item ? "" : "metric-card__empty"}>{item?.value ?? "—"}</strong>
@@ -62,8 +73,16 @@ function Overview({ items }) {
                   </small>
                 )}
               </div>
-            </article>
+            </>
           );
+          if (target && canOpenScreen(role, target)) {
+            return (
+              <button type="button" className="metric-card metric-card--link" key={label} onClick={() => onNavigate?.(target)}>
+                {content}
+              </button>
+            );
+          }
+          return <article className="metric-card" key={label}>{content}</article>;
         })}
       </div>
     </section>
@@ -163,13 +182,7 @@ export default function Dashboard({ currentAdmin, onNavigate }) {
           {mainNavigation.map((item) => item.screen === "patients" ? (
             <div className="sidebar-users" key={item.label}>
               <SidebarItem item={item} expanded={usersExpanded} onClick={() => setUsersExpanded((value) => !value)} />
-              {usersExpanded && <div className="sidebar-users__submenu">
-                <button type="button" onClick={() => onNavigate?.("patients")}>Patients</button>
-                <button type="button" onClick={() => onNavigate?.("specialists")}>Specialist</button>
-                <button type="button" onClick={() => onNavigate?.("guest-clinicians")}>Guest Clinicians</button>
-                {currentAdmin?.role === "SUPER_ADMIN" && <button type="button" onClick={() => onNavigate?.("allied-medical-officers")}>Allied Medical Officers</button>}
-                <button type="button" onClick={() => onNavigate?.("facilities")}>Facilities</button>
-              </div>}
+              {usersExpanded && <UsersSubmenu role={currentAdmin?.role} activeScreen={null} onNavigate={onNavigate} />}
             </div>
           ) : <SidebarItem item={item} active={item.screen === "dashboard"} onClick={() => onNavigate?.(item.screen)} key={item.label} />)}
           <p className="sidebar-settings-label">SETTINGS</p>
@@ -190,7 +203,7 @@ export default function Dashboard({ currentAdmin, onNavigate }) {
         <div className="dashboard-content">
           {error ? <section className="dashboard-card" role="alert"><p>{error}</p><button onClick={() => setAttempt(value => value + 1)}>Retry</button></section>
             : !data ? <section className="dashboard-card" role="status">Loading dashboard…</section> : <>
-          <Overview items={data.overview} />
+          <Overview items={data.overview} role={currentAdmin?.role} onNavigate={onNavigate} />
           <div className="dashboard-grid dashboard-grid--charts">
             <LineChart title="Appointment Trend" points={data.appointmentTrend} />
             <LineChart title="Referral Trend" points={data.referralTrend} />

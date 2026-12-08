@@ -1,5 +1,6 @@
 import { classificationDisplayLabel } from "../utils/classificationDisplay";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { UsersSubmenu } from "../navigation/UsersSubmenu";
 import { denyAppPatientRecordAccess, getAppPatient, getAppPatients, grantAppPatientRecordAccess, liftAppUserSuspension, resetAppUserAccess, revokeAppPatientRecordAccess, suspendAppUser } from "../authentication/authApi";
 import "./patients.css";
 
@@ -9,8 +10,8 @@ const initials = (item) => `${item?.firstName?.[0] || ""}${item?.lastName?.[0] |
 const dateText = (value) => value ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value)) : "—";
 const timeText = (value) => value ? new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)) : "—";
 
-function Shell({ currentAdmin, onNavigate, title, children }) {
-  return <div className="pm-shell"><aside><div className="wordmark">axonl<span>i</span>nk</div><p>MAIN</p>{["Dashboard", "Users", "Referrals", "Activities", "Reports"].map((item) => <button className={item === "Users" ? "active" : ""} onClick={item === "Dashboard" ? () => onNavigate("dashboard") : item === "Users" ? () => onNavigate("patients") : undefined} key={item}>◫ <span>{item}</span></button>)}<div className="pm-sub"><b>Patients</b><button type="button" onClick={() => onNavigate("specialists")}>Specialist</button><button type="button" onClick={() => onNavigate("facilities")}>Facilities</button></div><p>SETTINGS</p><button onClick={() => onNavigate("role-access")}>♙ <span>Role & Access</span></button><button>▣ <span>System Control</span></button><button>♧ <span>Notification</span></button>{currentAdmin && <div className="pm-admin"><i>{initials(currentAdmin)}</i><div><strong>{currentAdmin.firstName} {currentAdmin.lastName}</strong><small>{currentAdmin.role.replaceAll("_", " ")}</small></div></div>}</aside><main><header><h1>{title}</h1><label>⌕ <input placeholder="Looking for something..." /></label><div className="pm-current"><i>{initials(currentAdmin)}</i><div><strong>{currentAdmin?.firstName} {currentAdmin?.lastName}</strong><small>Welcome</small></div></div></header>{children}</main></div>;
+function Shell({ currentAdmin, onNavigate, title, children, activeScreen = "patients" }) {
+  return <div className="pm-shell"><aside><div className="wordmark">axonl<span>i</span>nk</div><p>MAIN</p>{["Dashboard", "Users", "Referrals", "Activities", "Reports"].map((item) => <Fragment key={item}><button className={item === "Users" ? "active" : ""} onClick={item === "Dashboard" ? () => onNavigate("dashboard") : item === "Users" ? () => onNavigate("patients") : undefined}>◫ <span>{item}</span></button>{item === "Users" && <UsersSubmenu role={currentAdmin?.role} activeScreen={activeScreen} onNavigate={onNavigate} />}</Fragment>)}<p>SETTINGS</p><button onClick={() => onNavigate("role-access")}>♙ <span>Role & Access</span></button><button>▣ <span>System Control</span></button><button>♧ <span>Notification</span></button>{currentAdmin && <div className="pm-admin"><i>{initials(currentAdmin)}</i><div><strong>{currentAdmin.firstName} {currentAdmin.lastName}</strong><small>{currentAdmin.role.replaceAll("_", " ")}</small></div></div>}</aside><main><header><h1>{title}</h1><label>⌕ <input placeholder="Looking for something..." /></label><div className="pm-current"><i>{initials(currentAdmin)}</i><div><strong>{currentAdmin?.firstName} {currentAdmin?.lastName}</strong><small>Welcome</small></div></div></header>{children}</main></div>;
 }
 
 function Empty({ message }) { return <div className="pm-empty"><b>◇</b><strong>{message}</strong><small>Information will appear when it becomes available.</small></div>; }
