@@ -44,6 +44,12 @@ function AlliedProfile({ id, currentAdmin, onNavigate, onBack }) {
 
 export default function AlliedMedicalOfficers({ currentAdmin, onNavigate }) {
   const [id, setId] = useState(() => new URLSearchParams(window.location.search).get("alliedId") || "");
+  // Browser back and forward change the URL without a re-mount, so keep the open profile in step with it.
+  useEffect(() => {
+    const sync = () => setId(new URLSearchParams(window.location.search).get("alliedId") || "");
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
   const [rows, setRows] = useState(null), [error, setError] = useState(""), [search, setSearch] = useState(""), [status, setStatus] = useState("");
   useEffect(() => { if (id) return; let live = true; setError(""); getAppAlliedMedicalOfficers().then(data => { if (live) setRows(data.clinicians || []); }).catch(e => { if (live) setError(e.message); }); return () => { live = false; }; }, [id]);
   const filtered = useMemo(() => (rows || []).filter(row => (!status || row.status === status) && [row.firstName,row.lastName,row.email,row.category,row.profession].join(" ").toLowerCase().includes(search.trim().toLowerCase())), [rows,search,status]);

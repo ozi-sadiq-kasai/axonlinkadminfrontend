@@ -6,8 +6,9 @@
 .sidebar-item:hover { background: #f6f6f6; }.sidebar-item--active { background: #eeedf5; color: #52489c; }.sidebar-item__icon { width: 22px; color: currentColor; font-size: 22px; text-align: center; }.sidebar-item__chevron { margin-left: auto; }
 .sidebar-users { width: 100%; }
 /* Dashboard summary cards that open a Users subsection. Reset button chrome so they look like the static cards. */
-.metric-card--link { display: block; width: 100%; font: inherit; color: inherit; text-align: inherit; background: #fff; cursor: pointer; }
-.metric-card--link:hover { border-color: #574aa7; }
+.metric-card--link { display: block; width: 100%; font: inherit; color: inherit; text-align: inherit; background: #fff; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.metric-card--link:hover { border-color: #574aa7; background: #f7f5fd; box-shadow: 0 2px 8px rgba(87, 74, 167, .14); }
+.metric-card--link:hover strong { color: #52489c; }
 .metric-card--link:focus-visible { outline: 2px solid #574aa7; outline-offset: 2px; }
 /* The shared Users submenu is hidden when the dashboard sidebar collapses to icons or a top bar. */
 @media (max-width: 1000px) { .dashboard-sidebar .users-submenu { display: none; } }

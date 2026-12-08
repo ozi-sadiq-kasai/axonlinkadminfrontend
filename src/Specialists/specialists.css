@@ -3,3 +3,8 @@
 /* Account activity and credential review are independent statuses. */
 .sp-table.specialist-status-table { grid-template-columns: 1.5fr 1.3fr 1fr .6fr .9fr 1.2fr .7fr; overflow-x: auto; }
 .sp-table.specialist-status-table .state { white-space: normal; overflow-wrap: anywhere; }
+
+/* Pager for the clinician management lists (Specialists, Medical Officers). */
+.sp-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; color: #616161; font-size: 14px; }
+.sp-pager button { padding: 8px 16px; border: 0; border-radius: 20px; background: #574aa7; color: #fff; cursor: pointer; }
+.sp-pager button:disabled { background: #dedede; color: #8a8a8a; cursor: default; }

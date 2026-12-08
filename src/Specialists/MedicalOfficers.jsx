@@ -1,18 +1,7 @@
-import { Shell } from "./Specialists";
-import "./specialists.css";
+import Specialists from "./Specialists";
 
-// Placeholder: there is no dedicated Medical Officers management screen yet.
-// It is a Users subsection so the navigation is complete; no new management functionality is introduced here.
+// Medical Officers are the GENERALIST classification. The Specialists management screen is reused, filtered to that
+// classification: list, search, pagination, profile, credential review and account actions are the same code paths.
 export default function MedicalOfficers({ currentAdmin, onNavigate }) {
-  return (
-    <Shell currentAdmin={currentAdmin} onNavigate={onNavigate} pageTitle="Medical Officers" activeScreen="medical-officers">
-      <div className="sp-content">
-        <section className="sp-card">
-          <h2>Medical Officers</h2>
-          <p>A dedicated Medical Officers management view is not available yet. Medical Officers are currently listed with other clinicians in Specialists.</p>
-          <button type="button" onClick={() => onNavigate?.("specialists")}>Open Specialists</button>
-        </section>
-      </div>
-    </Shell>
-  );
+  return <Specialists currentAdmin={currentAdmin} onNavigate={onNavigate} classification="GENERALIST" />;
 }

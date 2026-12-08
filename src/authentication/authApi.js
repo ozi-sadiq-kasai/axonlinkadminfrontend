@@ -186,9 +186,10 @@ export function getAppPatient(patientId) {
   return request(`/api/app/patients/${encodeURIComponent(patientId)}`, { authenticated: true });
 }
 
-export function getAppSpecialists({ page = 1, search = "" } = {}) {
+export function getAppSpecialists({ page = 1, search = "", classification } = {}) {
   const query = new URLSearchParams({ page: String(page), limit: "20" });
   if (search) query.set("search", search);
+  if (classification) query.set("classification", classification);
   return request(`/api/app/specialists?${query}`, { authenticated: true });
 }
 
