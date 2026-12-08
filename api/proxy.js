@@ -9,6 +9,8 @@ import {
   REFRESH_COOKIE_NAME,
   UPSTREAM_TIMEOUT_MS,
   buildUpstreamHeaders,
+  clientIpFrom,
+  requestPathname,
   evaluateRequest,
   parseUpstreamOrigin,
   responseHeadersFor,
@@ -42,12 +44,11 @@ async function readRawBody(req) {
   return chunks.length ? Buffer.concat(chunks) : undefined;
 }
 
+// Some runtimes parse JSON before the handler runs. The parsed value is re-serialised, which is equivalent for JSON requests.
+// The same byte limit applies, so an oversized body is refused rather than forwarded without its content.
 function bodyFromParsed(value) {
-  if (Buffer.isBuffer(value)) return value;
-  if (typeof value === "string") return Buffer.from(value);
-  const serialised = JSON.stringify(value);
-  if (serialised.length > MAX_REQUEST_BODY_BYTES) return null;
-  return Buffer.from(serialised);
+  const buffer = Buffer.isBuffer(value) ? value : Buffer.from(typeof value === "string" ? value : JSON.stringify(value));
+  return buffer.length > MAX_REQUEST_BODY_BYTES ? null : buffer;
 }
 
 function firstHeader(value) {
@@ -64,7 +65,11 @@ export default async function handler(req, res) {
   }
 
   const url = new URL(req.url, "https://admin-console.invalid");
-  const pathname = url.pathname.replace(/\/+$/, "") || "/";
+  const pathname = requestPathname(req, url);
+  // The routing parameter is ours, so it is not forwarded. Every other query parameter is.
+  const forwardedQuery = new URLSearchParams(url.search);
+  forwardedQuery.delete("path");
+  const query = forwardedQuery.toString() ? `?${forwardedQuery}` : "";
   const host = firstHeader(req.headers.host) || "";
   const proto = firstHeader(req.headers["x-forwarded-proto"]) || "https";
   const ownOrigin = `${proto}://${host}`;
@@ -82,14 +87,13 @@ export default async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "DELETE") {
     body = await readRawBody(req);
     if (body === null) return sendJson(res, 413, "The request is too large.");
-    // Some runtimes parse JSON before the handler runs and leave the stream empty. The parsed value is then re-serialised,
-    // which is equivalent for JSON requests.
-    if (body === undefined && req.body !== undefined && req.body !== null) body = bodyFromParsed(req.body);
+    if (body === undefined && req.body !== undefined && req.body !== null) {
+      body = bodyFromParsed(req.body);
+      if (body === null) return sendJson(res, 413, "The request is too large.");
+    }
   }
 
-  const clientIp = firstHeader(req.headers["x-forwarded-for"])?.split(",")[0]?.trim()
-    || firstHeader(req.headers["x-real-ip"])
-    || "";
+  const clientIp = clientIpFrom(req.headers);
 
   const upstreamHeaders = buildUpstreamHeaders(req.headers, {
     clientIp,
@@ -99,7 +103,7 @@ export default async function handler(req, res) {
   let upstreamResponse;
   try {
     const upstreamPath = pathname === PUBLIC_REDIRECT_PATH ? UPSTREAM_PUBLIC_REDIRECT_PATH : pathname;
-    upstreamResponse = await fetch(`${upstream.origin}${upstreamPath}${url.search}`, {
+    upstreamResponse = await fetch(`${upstream.origin}${upstreamPath}${query}`, {
       method: req.method,
       headers: upstreamHeaders,
       body,

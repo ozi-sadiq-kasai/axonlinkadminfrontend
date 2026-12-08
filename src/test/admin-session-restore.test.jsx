@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -32,7 +32,9 @@ describe("opening the console at its root address", () => {
     vi.resetModules();
     const { default: App } = await import("../App.jsx");
     render(<App />);
-    expect(await screen.findByRole("button", { name: "Log out" })).toBeTruthy();
+    const [accountButton] = await screen.findAllByRole("button", { name: /Synthetic Super/ });
+    fireEvent.click(accountButton);
+    expect(screen.getByRole("menuitem", { name: "Log out" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Log In" })).toBeNull();
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/api/auth/refresh"))).toBe(true);
   });
@@ -44,6 +46,6 @@ describe("opening the console at its root address", () => {
     render(<App />);
     expect(await screen.findByRole("button", { name: "Log In" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/Checking your admin session/)).toBeNull());
-    expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Synthetic Super/ })).toBeNull();
   });
 });

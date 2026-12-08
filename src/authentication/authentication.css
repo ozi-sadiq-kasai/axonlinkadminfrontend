@@ -843,24 +843,77 @@ button:disabled {
   }
 }
 
-/* Session controls: a visible Logout for signed-in administrators and a notice on the sign-in screen after the session ends. */
-.session-logout {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 900;
-  padding: 9px 16px;
-  border: 1px solid #574aa7;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #574aa7;
-  font: 600 14px/1.2 Arial, sans-serif;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+/* Sidebars scroll within the viewport, so the account block at their foot stays reachable on shorter screens. */
+aside { max-height: 100vh; overflow-y: auto; }
+
+/* Account menu: Logout lives inside each screen's existing administrator account block, never over page content. */
+.account-menu { position: relative; }
+.account-menu__trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
-.session-logout:hover { background: #f2f0fb; }
-.session-logout:disabled { opacity: 0.6; cursor: default; }
-.session-logout__error { position: fixed; right: 16px; bottom: 60px; margin: 0; color: #b00020; font: 14px Arial, sans-serif; }
+.account-menu__trigger:focus-visible { outline: 2px solid #574aa7; outline-offset: 2px; border-radius: 8px; }
+.account-menu__trigger:disabled { opacity: 0.6; cursor: default; }
+/* Sidebar account blocks stay at the foot of their sidebar while it scrolls on shorter screens. */
+/* :where() keeps this background below each screen's own account styling, which loads later and wins where it sets one. */
+:where(aside) > .account-menu { position: sticky; bottom: 0; background-color: #ffffff; }
+/* Phones: the sidebars are hidden, so the account bar at the top of the page carries Logout. */
+.account-bar { display: none; }
+@media (max-width: 620px) {
+  .account-bar { display: flex; justify-content: flex-end; padding: 8px 12px; background: #ffffff; border-bottom: 1px solid #e6e3f2; }
+  .account-bar .account-menu { width: auto; }
+}
+/* Restricted-screen card: the account menu sits under the card's actions. */
+.restricted-account { margin-top: 16px; }
+.restricted-account .account-menu__trigger { color: #574aa7; font: 600 14px/1.2 Arial, sans-serif; }
+.account-bar__name { display: flex; align-items: center; gap: 8px; color: #2f2a52; font: 600 14px/1.2 Arial, sans-serif; }
+.account-bar__name i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #574aa7;
+  color: #ffffff;
+  font-style: normal;
+  font-size: 13px;
+}
+.account-menu__popover {
+  position: fixed;
+  z-index: 1000;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid #d9d4f0;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.account-menu__popover button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #1f1b3a;
+  font: 600 14px/1.2 Arial, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.account-menu__popover button:hover:not(:disabled) { background: #f2f0fb; }
+.account-menu__popover button:disabled { opacity: 0.6; cursor: default; }
+.account-menu__popover .account-menu__logout { color: #b00020; }
+.account-menu__error { margin: 6px 0 0; color: #b00020; font: 14px/1.4 Arial, sans-serif; }
+/* A notice on the sign-in screen after the session ends. */
 .session-notice {
   margin: 16px auto 0;
   max-width: 420px;

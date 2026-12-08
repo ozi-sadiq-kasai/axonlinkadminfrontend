@@ -1,4 +1,5 @@
-// Policy for the same-origin admin API proxy (api/[...path].js). Pure functions only, so the rules can be tested without
+import { isIP } from "node:net";
+// Policy for the same-origin admin API proxy (api/proxy.js). Pure functions only, so the rules can be tested without
 // starting a server. Every rule here is deliberately narrow: the proxy forwards only the routes the admin console calls,
 // only with the methods those routes use, and never forwards credentials other than the admin refresh cookie.
 
@@ -150,6 +151,29 @@ export function rewriteSetCookie(value) {
   if (!/;\s*HttpOnly/i.test(cookie)) cookie += "; HttpOnly";
   if (!/;\s*Secure/i.test(cookie)) cookie += "; Secure";
   return `${cookie}; SameSite=Lax`;
+}
+
+// The rewrite in vercel.json sends every /api/* request to the proxy function as ?path=<rest of the path>. The original path
+// is rebuilt from that parameter. A direct call without the rewrite (tests, local tools) uses the request URL.
+export function requestPathname(req, url) {
+  const routed = req.query?.path;
+  if (routed !== undefined) {
+    const rest = Array.isArray(routed) ? routed.join("/") : String(routed);
+    return `/api/${rest}`.replace(/\/+$/, "") || "/";
+  }
+  return url.pathname.replace(/\/+$/, "") || "/";
+}
+
+// Client address forwarded to the admin backend for its per-client rate limits. x-real-ip is calculated by Vercel's proxy, so
+// a caller cannot choose it. If it is absent, the rightmost x-forwarded-for entry is used: that is the entry Vercel appended.
+// The leftmost entries are the caller's own and are never trusted.
+export function clientIpFrom(headers) {
+  const first = (value) => (Array.isArray(value) ? value[0] : value) || "";
+  const real = first(headers["x-real-ip"]).trim();
+  if (isIP(real)) return real;
+  const entries = first(headers["x-forwarded-for"]).split(",").map((entry) => entry.trim()).filter(Boolean);
+  const last = entries.at(-1) || "";
+  return isIP(last) ? last : "";
 }
 
 export function buildUpstreamHeaders(incoming, { clientIp, cookie }) {

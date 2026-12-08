@@ -1,3 +1,4 @@
+import AccountMenu from "../authentication/AccountMenu";
 import { classificationDisplayLabel } from "../utils/classificationDisplay";
 import { UsersSubmenu } from "../navigation/UsersSubmenu";
 import ClassificationRequests from "./ClassificationRequests";
@@ -14,7 +15,7 @@ const timeText = (value) => value ? new Intl.DateTimeFormat("en", { hour: "2-dig
 const title = (value) => String(value || "").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export function Shell({ currentAdmin, onNavigate, children, pageTitle, activeScreen = "specialists" }) {
-  return <div className="sp-shell"><aside><div className="sp-logo">axonl<span>i</span>nk</div><small>MAIN</small><button onClick={() => onNavigate("dashboard")}>▦ Dashboard</button><button className="active">♧ Users</button><UsersSubmenu role={currentAdmin?.role} activeScreen={activeScreen} onNavigate={onNavigate} /><button>♧ Referrals</button><button>⬡ Activities</button><button>▥ Reports</button><small>SETTINGS</small><button onClick={() => onNavigate("role-access")}>♙ Role &amp; Access</button><button>▣ System Control</button><button>♧ Notification</button><div className="sp-admin"><i>{initials(currentAdmin)}</i><span><b>{currentAdmin?.firstName} {currentAdmin?.lastName}</b><small>{title(currentAdmin?.role)}</small></span></div></aside><main><header><h1>{pageTitle}</h1><label>⌕ <input placeholder="Looking for something..." /></label><div><i>{initials(currentAdmin)}</i><span><b>{currentAdmin?.firstName} {currentAdmin?.lastName}</b><small>Welcome</small></span></div></header>{children}</main></div>;
+  return <div className="sp-shell"><aside><div className="sp-logo">axonl<span>i</span>nk</div><small>MAIN</small><button onClick={() => onNavigate("dashboard")}>▦ Dashboard</button><button className="active">♧ Users</button><UsersSubmenu role={currentAdmin?.role} activeScreen={activeScreen} onNavigate={onNavigate} /><button>♧ Referrals</button><button>⬡ Activities</button><button>▥ Reports</button><small>SETTINGS</small><button onClick={() => onNavigate("role-access")}>♙ Role &amp; Access</button><button>▣ System Control</button><button>♧ Notification</button><AccountMenu className="sp-admin" onNavigate={onNavigate}><i>{initials(currentAdmin)}</i><span><b>{currentAdmin?.firstName} {currentAdmin?.lastName}</b><small>{title(currentAdmin?.role)}</small></span></AccountMenu></aside><main><header><h1>{pageTitle}</h1><label>⌕ <input placeholder="Looking for something..." /></label><div><i>{initials(currentAdmin)}</i><span><b>{currentAdmin?.firstName} {currentAdmin?.lastName}</b><small>Welcome</small></span></div></header>{children}</main></div>;
 }
 
 export function VerificationBadge({ specialist }) {

@@ -1,3 +1,4 @@
+import AccountMenu from "../authentication/AccountMenu";
 import { useEffect, useMemo, useState } from "react";
 import {
   createAdminInvitation,
@@ -39,7 +40,7 @@ function Shell({ currentAdmin, onNavigate, title, children }) {
       {navMain.map((label) => <button key={label} onClick={mainDestination[label] ? () => onNavigate(mainDestination[label]) : undefined}><span>◫</span>{label}</button>)}
       <p>SETTINGS</p>
       {navSettings.map((label) => <button className={label === "Role & Access" ? "active" : ""} onClick={() => onNavigate(settingsDestination[label])} key={label}><span>♙</span>{label}</button>)}
-      {currentAdmin && <div className="ra-sidebar-user"><i>{initials(currentAdmin)}</i><div><strong>{currentAdmin.firstName} {currentAdmin.lastName}</strong><small>{roleLabels[currentAdmin.role] || currentAdmin.role}</small></div></div>}
+      {currentAdmin && <AccountMenu className="ra-sidebar-user" onNavigate={onNavigate}><i>{initials(currentAdmin)}</i><div><strong>{currentAdmin.firstName} {currentAdmin.lastName}</strong><small>{roleLabels[currentAdmin.role] || currentAdmin.role}</small></div></AccountMenu>}
     </aside>
     <main className="ra-main">
       <header><h1>{title}</h1><div className="ra-header-actions"><label>⌕<input placeholder="Looking for something..." /></label>{currentAdmin && <div className="ra-current"><i>{initials(currentAdmin)}</i><div><strong>{currentAdmin.firstName} {currentAdmin.lastName}</strong><small>Welcome back</small></div></div>}<button aria-label="Notifications">♟</button></div></header>

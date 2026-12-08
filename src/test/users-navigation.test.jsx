@@ -32,7 +32,8 @@ const dashboardPayload = { overview: dashboardLabels.map((label) => ({ label, va
 // Sidebar buttons in document order, limited to the MAIN navigation block.
 function mainNavLabels(container) {
   const aside = container.querySelector("aside");
-  return Array.from(aside.querySelectorAll("button")).map((button) => button.textContent.replace(/^[^\p{L}]+/u, "").trim());
+  // The account menu trigger sits in the sidebar but is not a navigation item.
+  return Array.from(aside.querySelectorAll("button:not(.account-menu__trigger)")).map((button) => button.textContent.replace(/^[^\p{L}]+/u, "").trim());
 }
 
 function sidebarSubmenuLabels(container) {

@@ -1,4 +1,4 @@
-// Calls go to the console's own origin by default. api/[...path].js forwards them in deployment; the Vite dev proxy forwards
+// Calls go to the console's own origin by default. api/proxy.js forwards them in deployment; the Vite dev proxy forwards
 // them locally. VITE_ADMIN_API_URL is only set for direct cross-origin testing and must be empty for the proxy path.
 const configuredApiBase = import.meta.env.VITE_ADMIN_API_URL;
 import { announceSignOut } from "./sessionBus.js";

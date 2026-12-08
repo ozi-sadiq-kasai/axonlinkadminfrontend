@@ -134,25 +134,36 @@ describe("sign-out control", () => {
 
   async function renderControl() {
     vi.resetModules();
-    const { default: SignOutControl } = await import("../authentication/SignOutControl.jsx");
+    const { default: AccountMenu } = await import("../authentication/AccountMenu.jsx");
     const { setUnsavedChanges } = await import("../authentication/sessionBus.js");
-    const view = render(<SignOutControl />);
+    const view = render(<AccountMenu className="test-account"><span>Synthetic Super</span></AccountMenu>);
     return { ...view, setUnsavedChanges };
   }
 
-  it("is hidden until an administrator is signed in", async () => {
+  // Logout is offered from the administrator's account menu, so open that first.
+  function openLogout() {
+    fireEvent.click(screen.getByRole("button", { name: /Synthetic Super/ }));
+    return screen.getByRole("menuitem", { name: "Log out" });
+  }
+
+  it("keeps Logout inside the account menu and closed until opened", async () => {
     await renderControl();
-    expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
-    act(() => window.dispatchEvent(new CustomEvent("axonlink:session-state", { detail: { signedIn: true } })));
-    expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Log out" })).toBeNull();
+    expect(openLogout()).toBeTruthy();
+  });
+
+  it("closes the account menu on Escape", async () => {
+    await renderControl();
+    openLogout();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menuitem", { name: "Log out" })).toBeNull();
   });
 
   it("signs out directly when nothing would be lost", async () => {
     const { container } = await renderControl();
     const signedOut = vi.fn();
     window.addEventListener("axonlink:signed-out", signedOut);
-    act(() => window.dispatchEvent(new CustomEvent("axonlink:session-state", { detail: { signedIn: true } })));
-    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    fireEvent.click(openLogout());
     await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
     window.removeEventListener("axonlink:signed-out", signedOut);
     expect(container.querySelector('[role="dialog"]')).toBeNull();
@@ -163,10 +174,9 @@ describe("sign-out control", () => {
     const { setUnsavedChanges } = await renderControl();
     const signedOut = vi.fn();
     window.addEventListener("axonlink:signed-out", signedOut);
-    act(() => window.dispatchEvent(new CustomEvent("axonlink:session-state", { detail: { signedIn: true } })));
     setUnsavedChanges("health-resources", true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    fireEvent.click(openLogout());
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(screen.getByText(/unsaved Health Resources changes/i)).toBeTruthy();
     expect(signedOut).not.toHaveBeenCalled();
@@ -176,7 +186,7 @@ describe("sign-out control", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(signedOut).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    fireEvent.click(openLogout());
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
     window.removeEventListener("axonlink:signed-out", signedOut);

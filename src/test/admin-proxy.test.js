@@ -3,13 +3,15 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
   allowedMethodsFor,
+  clientIpFrom,
+  requestPathname,
   evaluateRequest,
   parseUpstreamOrigin,
   rewriteSetCookie,
   selectUpstreamCookie,
   isSafePath,
 } from "../../server/adminProxyPolicy.js";
-import handler from "../../api/[...path].js";
+import handler from "../../api/proxy.js";
 
 const OWN = "https://admin-console.example.test";
 
@@ -60,6 +62,36 @@ describe("proxy route allowlist", () => {
     for (const path of ["/api/app/health-resources/media", "/api/app/health-resources/sample-1/draft", "/api/app/health-resources/sample-1/versions/3"]) {
       expect(allowedMethodsFor(path), path).not.toBeNull();
     }
+  });
+});
+
+describe("request path from the rewrite", () => {
+  it("rebuilds the original path from the routing parameter", () => {
+    expect(requestPathname({ query: { path: ["app", "patients", "p-1"] } }, new URL("/api/proxy", "https://x.invalid"))).toBe("/api/app/patients/p-1");
+    expect(requestPathname({ query: { path: "auth/me" } }, new URL("/api/proxy", "https://x.invalid"))).toBe("/api/auth/me");
+  });
+
+  it("falls back to the request URL when there is no rewrite", () => {
+    expect(requestPathname({}, new URL("/api/account-deletion/", "https://x.invalid"))).toBe("/api/account-deletion");
+  });
+});
+
+describe("client address forwarded for rate limits", () => {
+  it("prefers the x-real-ip that Vercel calculates", () => {
+    expect(clientIpFrom({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.9, 203.0.113.7" })).toBe("203.0.113.7");
+  });
+
+  it("ignores the caller's own leftmost x-forwarded-for entries", () => {
+    expect(clientIpFrom({ "x-forwarded-for": "10.9.9.9, 203.0.113.7" })).toBe("203.0.113.7");
+  });
+
+  it("uses the rightmost x-forwarded-for entry when x-real-ip is absent", () => {
+    expect(clientIpFrom({ "x-forwarded-for": "192.0.2.1" })).toBe("192.0.2.1");
+  });
+
+  it("returns nothing for values that are not IP addresses", () => {
+    expect(clientIpFrom({ "x-real-ip": "not-an-address", "x-forwarded-for": "203.0.113.7, <script>" })).toBe("");
+    expect(clientIpFrom({})).toBe("");
   });
 });
 
@@ -164,6 +196,52 @@ describe("proxy handler", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     process.env = { ...originalEnv };
+  });
+
+  it("routes multi-segment paths that arrive through the vercel.json rewrite", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }));
+    const req = fakeRequest({ method: "POST", url: "/api/proxy?path=auth/login", headers: { origin: "https://admin-console.example.test", "content-type": "application/json" }, body: "{}" });
+    req.query = { path: "auth/login" };
+    const res = fakeResponse();
+    await handler(req, res);
+    expect(res.statusCode).toBe(200);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://admin-backend.example.test/api/auth/login");
+  });
+
+  it("forwards the original query parameters but not the routing parameter", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }));
+    const req = fakeRequest({ url: "/api/proxy?path=app/patients&page=2&search=ada" });
+    req.query = { path: "app/patients", page: "2", search: "ada" };
+    await handler(req, fakeResponse());
+    expect(fetchMock.mock.calls[0][0]).toBe("https://admin-backend.example.test/api/app/patients?page=2&search=ada");
+  });
+
+  it("refuses an oversized body that the runtime has already parsed, instead of forwarding it without content", async () => {
+    const req = fakeRequest({ method: "POST", url: "/api/proxy?path=app/health-resources", headers: { origin: "https://admin-console.example.test", "content-type": "application/json" } });
+    req.query = { path: "app/health-resources" };
+    req.body = { content: "x".repeat(300 * 1024) };
+    const res = fakeResponse();
+    await handler(req, res);
+    expect(res.statusCode).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("forwards a parsed body within the limit with its content", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }));
+    const req = fakeRequest({ method: "POST", url: "/api/proxy?path=app/health-resources", headers: { origin: "https://admin-console.example.test", "content-type": "application/json" } });
+    req.query = { path: "app/health-resources" };
+    req.body = { title: "Synthetic" };
+    await handler(req, fakeResponse());
+    expect(String(fetchMock.mock.calls[0][1].body)).toBe('{"title":"Synthetic"}');
+  });
+
+  it("refuses traversal that arrives through the rewrite", async () => {
+    const req = fakeRequest({ url: "/api/proxy?path=app/../../admin" });
+    req.query = { path: "app/../../admin" };
+    const res = fakeResponse();
+    await handler(req, res);
+    expect(res.statusCode).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("returns 503 when the environment has no upstream configured", async () => {

@@ -5,7 +5,8 @@ import AuthenticationApp from "./authentication/AuthenticationApp";
 import "./authentication/authentication.css";
 import { forgetSession, getCurrentAdmin } from "./authentication/authApi";
 import { answerUnsavedCheck, subscribeSessionMessages } from "./authentication/sessionBus";
-import SignOutControl from "./authentication/SignOutControl";
+import AccountBar from "./authentication/AccountBar";
+import AccountMenu from "./authentication/AccountMenu";
 import Dashboard from "./Dashboard/dashboard/Dashboard";
 import RoleAccess from "./RoleAccess/RoleAccess";
 import Patients from "./Patients/Patients";
@@ -92,7 +93,7 @@ function AppShell() {
 
   // Keeps the sign-out control in step with whether a screen is open for an authenticated admin.
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("axonlink:session-state", { detail: { signedIn: Boolean(currentAdmin) && dashboardAccess === "allowed" } }));
+    window.dispatchEvent(new CustomEvent("axonlink:session-state", { detail: { signedIn: Boolean(currentAdmin) && dashboardAccess === "allowed", admin: currentAdmin } }));
   }, [currentAdmin, dashboardAccess]);
 
   useEffect(() => {
@@ -168,6 +169,7 @@ function AppShell() {
           <h1 style={{ marginTop: 0, fontSize: 22 }}>Access restricted</h1>
           <p style={{ color: "#666" }}>Your {currentAdmin.role.replaceAll("_", " ").toLowerCase()} role does not have access to this area.</p>
           <button type="button" onClick={() => navigate("dashboard")} style={{ padding: "11px 20px", border: 0, borderRadius: 22, background: "#574aa7", color: "white", cursor: "pointer" }}>Return to dashboard</button>
+          <AccountMenu className="restricted-account" placement="down"><span>{currentAdmin.firstName} {currentAdmin.lastName}</span></AccountMenu>
         </section>
       </main>
     );
@@ -176,7 +178,7 @@ function AppShell() {
   if (screen === "dashboard" && dashboardAccess === "allowed") {
     return <Dashboard currentAdmin={currentAdmin} onNavigate={navigate} />;
   }
-  if (screen === "deletion-requests" && dashboardAccess === "allowed") return <ScreenErrorBoundary><DeletionRequests onNavigate={navigate} /></ScreenErrorBoundary>;
+  if (screen === "deletion-requests" && dashboardAccess === "allowed") return <ScreenErrorBoundary><DeletionRequests currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
 
   if (screen === "role-access" && dashboardAccess === "allowed") {
     return <ScreenErrorBoundary><RoleAccess currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
@@ -216,8 +218,8 @@ function AppShell() {
 export default function App() {
   return (
     <>
+      <AccountBar />
       <AppShell />
-      <SignOutControl />
     </>
   );
 }
