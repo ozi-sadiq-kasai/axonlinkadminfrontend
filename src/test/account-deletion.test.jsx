@@ -26,5 +26,6 @@ it('starts a review with the version and requester message; completion is unavai
 it('uses the configured admin backend public redirect and fails visibly without configuration',()=>{
  vi.stubEnv('VITE_ADMIN_API_URL','https://admin.example.com/api?ignored=true');const view=render(<AccountDeletionLink/>);
  expect(screen.getByRole('link')).toHaveAttribute('href','https://admin.example.com/account-deletion');
- vi.stubEnv('VITE_ADMIN_API_URL','');view.rerender(<AccountDeletionLink/>);expect(screen.queryByRole('link')).toBeNull();expect(screen.getByText(/not configured/)).toBeInTheDocument();
+ vi.stubEnv('VITE_ADMIN_API_URL','');view.rerender(<AccountDeletionLink/>);expect(screen.getByRole('link')).toHaveAttribute('href',window.location.origin+'/api/account-deletion');
+ vi.stubEnv('VITE_ADMIN_API_URL','not a url');view.rerender(<AccountDeletionLink/>);expect(screen.queryByRole('link')).toBeNull();expect(screen.getByText(/not configured/)).toBeInTheDocument();
 });

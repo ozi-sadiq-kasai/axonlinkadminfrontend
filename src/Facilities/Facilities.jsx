@@ -1,3 +1,4 @@
+import AccountMenu from "../authentication/AccountMenu";
 import { classificationDisplayLabel } from "../utils/classificationDisplay";
 import { UsersSubmenu } from "../navigation/UsersSubmenu";
 import { useEffect as useReactEffect, useState } from "react";
@@ -52,7 +53,7 @@ function Shell({ currentAdmin, onNavigate, children, heading = "Facilities" }) {
           ♙ Role &amp; Access
         </button>
         <button>▣ System Control</button>
-        <div className="fa-admin">
+        <AccountMenu className="fa-admin" onNavigate={onNavigate}>
           <i>{initials(currentAdmin)}</i>
           <span>
             <b>
@@ -60,7 +61,7 @@ function Shell({ currentAdmin, onNavigate, children, heading = "Facilities" }) {
             </b>
             <small>{title(currentAdmin?.role)}</small>
           </span>
-        </div>
+        </AccountMenu>
       </aside>
       <main>
         <header>

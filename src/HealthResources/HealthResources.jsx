@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { setUnsavedChanges } from "../authentication/sessionBus";
 import ArticleEditor from "./ArticleEditor";
 import ArticleList from "./ArticleList";
 import ConfirmDialog from "./ConfirmDialog";
@@ -15,6 +16,10 @@ export default function HealthResources({ currentAdmin, embedded = false }) {
   const [editorKey, setEditorKey] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(null);
+
+  // Signing out checks this registry, so unsaved editor changes are never discarded without a warning.
+  useEffect(() => { setUnsavedChanges("health-resources", dirty); }, [dirty]);
+  useEffect(() => () => setUnsavedChanges("health-resources", false), []);
 
   const go = useCallback((next) => {
     setEditorKey((key) => key + 1);

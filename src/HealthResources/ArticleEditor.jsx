@@ -106,6 +106,12 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
 
   const dirty = useMemo(() => serializeForm(form) !== baseline, [form, baseline]);
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  // Unsaved edits are copied to this window's recovery copy while they exist, so a sign-out elsewhere or a reload does not lose them.
+  useEffect(() => {
+    if (!dirty || !articleId) return undefined;
+    const timer = setTimeout(() => writeBackup(articleId, form), 400);
+    return () => clearTimeout(timer);
+  }, [dirty, form, articleId]);
   useEffect(() => {
     if (!dirty) return undefined;
     const warn = (event) => { event.preventDefault(); event.returnValue = ""; };

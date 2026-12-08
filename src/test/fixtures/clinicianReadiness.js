@@ -20,7 +20,7 @@ const checkpoints = (classification) => {
     { key: "address", label: "Address", required: true, completed: true, state: "COMPLETE" },
     { key: "professionalDetails", label: "Professional Details", required: true, completed: true, state: "COMPLETE" },
     { key: "employmentDocumentation", label: "Employment Documentation", required: true, completed: true, state: "COMPLETE" },
-    { key: "availability", label: "Availability", required: classification !== "SPECIALIST", completed: true, state: "COMPLETE" },
+    { key: "availability", label: "Availability", required: true, completed: true, state: "COMPLETE" },
     { key: "credentialsVerification", label: "Verification & Credentials", required: true, completed: true, state: "COMPLETE" },
   ];
   if (classification === "SPECIALIST") {
@@ -58,7 +58,7 @@ const base = (classification, classificationLabel) => ({
   credentials: { requirement: "ALL_REQUIRED", satisfied: true, items: [] },
   clinicalWorkflow: { eligible: true, reasons: [] },
   explore: { eligible: true, reasons: [] },
-  availability: { status: "CONFIGURED", enabled: true, configured: true, requiredForCompletion: classification !== "SPECIALIST" },
+  availability: { status: "CONFIGURED", enabled: true, configured: true, requiredForCompletion: true },
   booking: {
     eligible: true, status: "BOOKABLE_SLOTS_AVAILABLE", reasons: [],
     bookableSlots: { evaluated: true, timeZone: "Africa/Lagos", from: "2026-12-08", to: "2026-12-14", days: 7, count: 12, nextScheduledAt: "2026-12-08T09:00:00.000Z" },
@@ -124,7 +124,7 @@ export function specialistReadiness(overrides = {}) {
     field("subSpecialty", "professional", "Subspecialty", { compulsory: false, countedInCompletion: false, state: "OPTIONAL_NOT_PROVIDED" }),
     field("hospitalAffiliation", "professional", "Hospital affiliation", { checkpointKey: "hospitalAffiliations" }),
     field("employmentDocumentation", "professional", "Employment documentation", { checkpointKey: "employmentDocumentation" }),
-    field("availability", "professional", "Availability", { compulsory: false, countedInCompletion: false, state: "PROVIDED" }),
+    field("availability", "professional", "Availability", { checkpointKey: "availability" }),
     field("licenceDocument", "credential", "Medical licence document", { checkpointKey: "credentialsVerification" }),
     field("degreeDocument", "credential", "Medical degree document", { checkpointKey: "credentialsVerification" }),
     field("specializationCertificate", "credential", "Specialization certificate", { checkpointKey: "specializationCertificate" }),

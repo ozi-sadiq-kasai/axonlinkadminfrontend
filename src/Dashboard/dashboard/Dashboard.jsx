@@ -1,3 +1,4 @@
+import AccountMenu from "../../authentication/AccountMenu";
 import { useEffect, useMemo, useState } from "react";
 import { dashboardMetricRows, isDashboardData } from "./dashboardData";
 import { getDashboard } from "../../authentication/authApi";
@@ -201,7 +202,7 @@ export default function Dashboard({ currentAdmin, onNavigate }) {
           <h1>Dashboard</h1>
           <div className="dashboard-header__actions">
             <label className="dashboard-search"><span>⌕</span><input type="search" placeholder="Looking for something..." /></label>
-            <button className="header-profile" type="button" onClick={() => onNavigate?.("profile")}><span aria-hidden="true" /><div><b>{currentAdmin?.firstName} {currentAdmin?.lastName}</b><small>Welcome</small></div></button>
+            <AccountMenu className="dashboard-account" triggerClassName="header-profile" placement="down" onNavigate={onNavigate}><span aria-hidden="true" /><div><b>{currentAdmin?.firstName} {currentAdmin?.lastName}</b><small>Welcome</small></div></AccountMenu>
             <button className="notification-button" type="button" aria-label="Notifications" onClick={() => onNavigate?.("profile")}>♟</button>
           </div>
         </header>
