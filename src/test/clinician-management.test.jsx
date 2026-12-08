@@ -15,6 +15,7 @@ vi.mock("../authentication/authApi", () => api);
 
 import Specialists, { CredentialFolders } from "../Specialists/Specialists";
 import MedicalOfficers from "../Specialists/MedicalOfficers";
+import { medicalOfficerReadiness, specialistReadiness } from "./fixtures/clinicianReadiness";
 
 const SUPER = { id: "s", role: "SUPER_ADMIN", firstName: "Sam", lastName: "Admin" };
 const page = (overrides = {}) => ({ specialists: [], overview: {}, pagination: { page: 1, limit: 20, total: 0, pages: 0 }, ...overrides });
@@ -113,6 +114,7 @@ describe("credentials follow the classification rules", () => {
 
 describe("profile navigation", () => {
   const profile = (classification) => ({
+    profileReadiness: classification === "SPECIALIST" ? specialistReadiness() : medicalOfficerReadiness(),
     specialist: { ...row("p1", classification), displayId: "D1", joinedAt: null, dateOfBirth: null, phone: null, verified: false, facilities: [] },
     summary: {}, employmentDocuments: [], appointments: [], referrals: [], accessGrants: [],
     documents: { LICENSE: { present: true, verified: false, status: "PENDING_VERIFICATION" }, DEGREE: { present: true, verified: false, status: "PENDING_VERIFICATION" } },
