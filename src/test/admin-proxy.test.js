@@ -10,10 +10,13 @@ import {
   rewriteSetCookie,
   selectUpstreamCookie,
   isSafePath,
+  proxySecretFrom,
 } from "../../server/adminProxyPolicy.js";
 import handler from "../../api/proxy.js";
 
 const OWN = "https://admin-console.example.test";
+// Fixture value only (not a deployed secret). It must be at least 32 characters, as the proxy requires.
+const PROXY_SECRET = "fixture-proxy-secret-0123456789abcdef";
 
 describe("proxy route allowlist", () => {
   it("allows the routes the console uses with the methods they use", () => {
@@ -189,6 +192,7 @@ describe("proxy handler", () => {
 
   beforeEach(() => {
     process.env.ADMIN_API_ORIGIN = "https://admin-backend.example.test";
+    process.env.ADMIN_PROXY_SECRET = PROXY_SECRET;
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -387,5 +391,82 @@ describe("proxy handler", () => {
     }), res);
     expect(res.statusCode).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("proxy authentication to the admin API", () => {
+  const originalEnv = { ...process.env };
+  let fetchMock;
+
+  const send = async (headers = {}) => {
+    const req = fakeRequest({ url: "/api/app/dashboard", headers: { origin: OWN, ...headers } });
+    req.query = { path: "app/dashboard" };
+    const res = fakeResponse();
+    await handler(req, res);
+    return res;
+  };
+  const upstreamHeaders = () => fetchMock.mock.calls[0][1].headers;
+
+  beforeEach(() => {
+    process.env.ADMIN_API_ORIGIN = "https://admin-backend.example.test";
+    process.env.ADMIN_PROXY_SECRET = PROXY_SECRET;
+    fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    process.env = { ...originalEnv };
+  });
+
+  it("adds the server-side secret to every upstream request", async () => {
+    const res = await send();
+    expect(res.statusCode).toBe(200);
+    expect(upstreamHeaders()["x-axonlink-proxy-secret"]).toBe(PROXY_SECRET);
+  });
+
+  it("discards a client-supplied proxy secret instead of forwarding it", async () => {
+    const res = await send({ "x-axonlink-proxy-secret": "attacker-supplied-value-000000000000" });
+    expect(res.statusCode).toBe(200);
+    expect(upstreamHeaders()["x-axonlink-proxy-secret"]).toBe(PROXY_SECRET);
+    expect(JSON.stringify(upstreamHeaders())).not.toContain("attacker-supplied-value");
+  });
+
+  it("does not forward client forwarding headers; the observed address comes from the platform", async () => {
+    await send({ "x-forwarded-for": "10.9.9.9, 203.0.113.5", "x-real-ip": "198.51.100.7", forwarded: "for=10.9.9.9" });
+    const headers = upstreamHeaders();
+    expect(headers["x-forwarded-for"]).toBe("198.51.100.7");
+    expect(headers.forwarded).toBeUndefined();
+    expect(JSON.stringify(headers)).not.toContain("10.9.9.9");
+  });
+
+  it("fails closed with 503 and sends nothing upstream when the secret is missing", async () => {
+    delete process.env.ADMIN_PROXY_SECRET;
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await send();
+    expect(res.statusCode).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(errors.mock.calls.flat().join(" ")).not.toContain(PROXY_SECRET);
+  });
+
+  it("refuses a placeholder secret shorter than 32 characters", async () => {
+    process.env.ADMIN_PROXY_SECRET = "short-placeholder";
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await send();
+    expect(res.statusCode).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("never returns the secret to the browser", async () => {
+    const res = await send();
+    expect(JSON.stringify(res.headers)).not.toContain(PROXY_SECRET);
+    expect(String(res.body ?? "")).not.toContain(PROXY_SECRET);
+  });
+
+  it("trims surrounding whitespace from the configured value and nothing else", () => {
+    expect(proxySecretFrom(`  ${PROXY_SECRET}  `)).toBe(PROXY_SECRET);
+    expect(proxySecretFrom("")).toBe("");
+    expect(proxySecretFrom(undefined)).toBe("");
   });
 });

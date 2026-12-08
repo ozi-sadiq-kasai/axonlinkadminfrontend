@@ -10,6 +10,7 @@ import {
   UPSTREAM_TIMEOUT_MS,
   buildUpstreamHeaders,
   clientIpFrom,
+  proxySecretFrom,
   requestPathname,
   evaluateRequest,
   parseUpstreamOrigin,
@@ -93,10 +94,18 @@ export default async function handler(req, res) {
     }
   }
 
+  // Fail closed: without the shared secret the API would refuse the request anyway, so do not forward at all.
+  const proxySecret = proxySecretFrom(process.env.ADMIN_PROXY_SECRET);
+  if (!proxySecret) {
+    console.error("admin proxy misconfigured: ADMIN_PROXY_SECRET is missing or shorter than 32 characters.");
+    return sendJson(res, 503, "The admin service is not configured for this environment.");
+  }
+
   const clientIp = clientIpFrom(req.headers);
 
   const upstreamHeaders = buildUpstreamHeaders(req.headers, {
     clientIp,
+    proxySecret,
     cookie: pathname.startsWith("/api/auth/") ? selectUpstreamCookie(req.headers.cookie) : "",
   });
 

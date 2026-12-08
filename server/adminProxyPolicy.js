@@ -176,14 +176,27 @@ export function clientIpFrom(headers) {
   return isIP(last) ? last : "";
 }
 
-export function buildUpstreamHeaders(incoming, { clientIp, cookie }) {
+// Server-to-server header that proves a request came through this proxy. The admin API refuses requests without it.
+export const PROXY_SECRET_HEADER = "x-axonlink-proxy-secret";
+
+// Only allow-listed client headers are copied, so a client-supplied proxy secret or forwarding header never reaches the API.
+// The proxy adds its own server-side secret and the address it observed.
+export function buildUpstreamHeaders(incoming, { clientIp, cookie, proxySecret }) {
   const headers = {};
   for (const name of ["accept", "content-type", "authorization", "origin", "user-agent", "accept-language"]) {
     if (incoming[name]) headers[name] = incoming[name];
   }
+  delete headers[PROXY_SECRET_HEADER];
   if (clientIp) headers["x-forwarded-for"] = clientIp;
   if (cookie) headers.cookie = cookie;
+  if (proxySecret) headers[PROXY_SECRET_HEADER] = proxySecret;
   return headers;
+}
+
+// Read only from server-side configuration (never a VITE_ variable). Shorter values are refused so a placeholder cannot ship.
+export function proxySecretFrom(value) {
+  const secret = String(value || "").trim();
+  return secret.length >= 32 ? secret : "";
 }
 
 // Headers copied back to the browser. Everything else (including upstream CORS and server headers) is dropped.
