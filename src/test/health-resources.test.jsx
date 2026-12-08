@@ -122,7 +122,7 @@ describe('role-based access and actions', () => {
 
 describe('navigation entry', () => {
   const dashboardPayload = {
-    overview: ['Total Patients', 'Appointment Today', 'Referrals Today', 'On-Going Consultation', 'Appointments Completed', 'Active Specialist', 'Active Facility', 'Total Facilities'].map((label) => ({ label, value: 0 })),
+    overview: ['Total Patients', 'Appointment Today', 'Referrals Today', 'On-Going Consultation', 'Appointments Completed', 'Total Specialists', 'Total Medical Officers', 'Total Allied Medical Officers', 'Total Facilities'].map((label) => ({ label, value: 0 })),
     appointmentTrend: [{ label: '00:00', value: 0 }], referralTrend: [], attentionNeeded: [], recentActivities: [], topFacilities: [], topSpecialists: [],
   };
 

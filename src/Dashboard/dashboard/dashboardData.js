@@ -1,6 +1,6 @@
 export const dashboardMetricLabels = [
   "Total Patients", "Appointment Today", "Referrals Today", "On-Going Consultation",
-  "Appointments Completed", "Active Specialist", "Active Facility", "Total Facilities"
+  "Appointments Completed", "Total Specialists", "Total Medical Officers", "Total Allied Medical Officers", "Total Facilities"
 ];
 export const isDashboardData = value =>
   ["overview", "appointmentTrend", "referralTrend", "attentionNeeded", "recentActivities", "topFacilities", "topSpecialists"].every(key => Array.isArray(value?.[key])) &&
