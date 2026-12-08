@@ -1,4 +1,9 @@
-const API_BASE_URL = (import.meta.env.VITE_ADMIN_API_URL || "http://localhost:5040").replace(/\/$/, "");
+// Calls go to the console's own origin by default. api/[...path].js forwards them in deployment; the Vite dev proxy forwards
+// them locally. VITE_ADMIN_API_URL is only set for direct cross-origin testing and must be empty for the proxy path.
+const configuredApiBase = import.meta.env.VITE_ADMIN_API_URL;
+import { announceSignOut } from "./sessionBus.js";
+
+const API_BASE_URL = (configuredApiBase || "").replace(/\/$/, "");
 export const listDeletionRequests = (status = "", page = 1) => request(`/api/deletion-requests?${new URLSearchParams({ status, page: String(page) })}`, { authenticated: true });
 export const getDeletionRequest = id => request(`/api/deletion-requests/${encodeURIComponent(id)}`, { authenticated: true });
 export const updateDeletionRequest = (id, body) => request(`/api/deletion-requests/${encodeURIComponent(id)}`, { method: "PATCH", body, authenticated: true });
@@ -66,7 +71,8 @@ async function readResponse(response) {
 
 async function request(path, { method = "GET", body, authenticated = false, retry = true, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   const headers = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // State-changing requests always declare JSON, even without a body: the same-origin proxy only forwards JSON writes.
+  if (body !== undefined || method !== "GET") headers["Content-Type"] = "application/json";
   if (authenticated && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   let response;
@@ -90,6 +96,9 @@ async function request(path, { method = "GET", body, authenticated = false, retr
   if (response.status === 401 && authenticated && retry && (method === "GET" || method === "HEAD")) {
     const restored = await refreshSession().catch(() => null);
     if (restored) return request(path, { method, body, authenticated, retry: false, timeoutMs });
+    // The refresh cookie is no longer valid (expired, revoked, inactive or disabled): end the local session so the console
+    // asks for sign-in again. The next read detects this; a rejected write is never retried or renewed here.
+    endLocalSession("expired");
   }
 
   const payload = await readResponse(response);
@@ -137,9 +146,16 @@ export async function resetAdminPassword(resetToken, password) {
 
 // Concurrent callers share one refresh request, so a burst of 401s cannot rotate the refresh token more than once.
 let refreshInFlight = null;
+// Across tabs, the refresh cookie rotates on every refresh, so two tabs refreshing at once would revoke each other's
+// token. The Web Locks API serialises refreshes between tabs; tabs without it still share the in-tab single flight.
+const REFRESH_LOCK = "axonlink-admin-session-refresh";
+function withRefreshLock(task) {
+  if (typeof navigator !== "undefined" && navigator.locks?.request) return navigator.locks.request(REFRESH_LOCK, task);
+  return task();
+}
 export function refreshSession() {
   if (!refreshInFlight) {
-    refreshInFlight = request("/api/auth/refresh", { method: "POST", retry: false })
+    refreshInFlight = withRefreshLock(() => request("/api/auth/refresh", { method: "POST", retry: false }))
       .then((payload) => {
         acceptSession(payload);
         return currentAdmin;
@@ -151,6 +167,21 @@ export function refreshSession() {
   return refreshInFlight;
 }
 
+// Clears the in-memory session of this tab. Drafts are left alone; callers decide whether they are discarded.
+export function forgetSession() {
+  accessToken = "";
+  currentAdmin = null;
+}
+
+// Ends the session in this tab and tells listeners why, so the shell can show the sign-in screen with a notice.
+function endLocalSession(reason) {
+  const hadSession = Boolean(accessToken || currentAdmin);
+  forgetSession();
+  if (hadSession && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("axonlink:session-ended", { detail: { reason } }));
+  }
+}
+
 export async function getCurrentAdmin() {
   if (!accessToken) await refreshSession();
   const payload = await request("/api/auth/me", { authenticated: true });
@@ -158,11 +189,12 @@ export async function getCurrentAdmin() {
   return currentAdmin;
 }
 
+// Revokes the session on the server, clears this tab's state and drafts, and tells other tabs to sign out too.
 export async function logoutAdmin() {
   await request("/api/auth/logout", { method: "POST" }).catch(() => null);
-  accessToken = "";
-  currentAdmin = null;
+  forgetSession();
   clearCachedAdminDrafts();
+  announceSignOut();
 }
 
 // Unsaved article drafts are kept in sessionStorage for recovery. They belong to the signed-in administrator, so they are

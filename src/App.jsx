@@ -1,9 +1,11 @@
 import GuestClinicians from './Specialists/GuestClinicians';
 import AlliedMedicalOfficers from "./Specialists/AlliedMedicalOfficers";
-import { Component, useEffect, useState } from "react";
+import { Component, useCallback, useEffect, useState } from "react";
 import AuthenticationApp from "./authentication/AuthenticationApp";
 import "./authentication/authentication.css";
-import { getCurrentAdmin } from "./authentication/authApi";
+import { forgetSession, getCurrentAdmin } from "./authentication/authApi";
+import { answerUnsavedCheck, subscribeSessionMessages } from "./authentication/sessionBus";
+import SignOutControl from "./authentication/SignOutControl";
 import Dashboard from "./Dashboard/dashboard/Dashboard";
 import RoleAccess from "./RoleAccess/RoleAccess";
 import Patients from "./Patients/Patients";
@@ -46,13 +48,17 @@ class ScreenErrorBoundary extends Component {
   }
 }
 
-function App() {
+function AppShell() {
+  const [sessionNotice, setSessionNotice] = useState("");
   const [screen, setScreen] = useState(() => new URLSearchParams(window.location.search).get("screen"));
   const protectedScreen = screen === "guest-clinicians" || screen === "allied-medical-officers" || screen === "medical-officers" || screen === "dashboard" || screen === "role-access" || screen === "patients" || screen === "specialists" || screen === "facilities" || screen === "activities" || screen === "referrals" || screen === "system-control" || screen === "communication" || screen === "profile" || screen === "reports" || screen === "deletion-requests" || screen === "health-resources";
   const [dashboardAccess, setDashboardAccess] = useState(
     protectedScreen ? "checking" : "not-needed",
   );
   const [currentAdmin, setCurrentAdmin] = useState(null);
+  // Opening the console without a screen (the root address) first tries to restore a signed-in session from the refresh
+  // cookie, so a returning administrator is not asked to sign in again. The sign-in form shows only if that fails.
+  const [restoringSession, setRestoringSession] = useState(() => !new URLSearchParams(window.location.search).get("screen"));
 
   function navigate(nextScreen) {
     if (currentAdmin && !canOpenScreen(currentAdmin.role, nextScreen)) {
@@ -73,12 +79,60 @@ function App() {
     return () => window.removeEventListener("popstate", syncScreenFromUrl);
   }, []);
 
+  // Ends the session in this tab: forgets the token and admin, leaves any screen, and shows the sign-in screen with a notice.
+  // Drafts are not touched here; the sign-out control decides whether they are cleared.
+  const endSessionHere = useCallback((notice) => {
+    forgetSession();
+    setCurrentAdmin(null);
+    setDashboardAccess("denied");
+    setScreen(null);
+    setSessionNotice(notice);
+    window.history.replaceState({}, "", window.location.pathname);
+  }, []);
+
+  // Keeps the sign-out control in step with whether a screen is open for an authenticated admin.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("axonlink:session-state", { detail: { signedIn: Boolean(currentAdmin) && dashboardAccess === "allowed" } }));
+  }, [currentAdmin, dashboardAccess]);
+
+  useEffect(() => {
+    const onSignedOutHere = () => endSessionHere("You have signed out.");
+    const onSessionEnded = (event) => endSessionHere(
+      event.detail?.reason === "expired" ? "Your session has ended. Please sign in again." : "Your session is no longer active. Please sign in again.",
+    );
+    window.addEventListener("axonlink:signed-out", onSignedOutHere);
+    window.addEventListener("axonlink:session-ended", onSessionEnded);
+    return () => {
+      window.removeEventListener("axonlink:signed-out", onSignedOutHere);
+      window.removeEventListener("axonlink:session-ended", onSessionEnded);
+    };
+  }, [endSessionHere]);
+
+  // Other tabs: a sign-out elsewhere ends the session here, and an unsaved-changes question is answered for the sign-out warning.
+  useEffect(() => subscribeSessionMessages((message) => {
+    if (message?.type === "signed-out") endSessionHere("You were signed out in another window.");
+    if (message?.type === "unsaved-check") answerUnsavedCheck(message.requestId);
+  }), [endSessionHere]);
+
   function handleAuthenticated(admin) {
+    setSessionNotice("");
     setCurrentAdmin(admin);
     setDashboardAccess("allowed");
     window.history.replaceState({}, "", "?screen=dashboard");
     setScreen("dashboard");
   }
+
+  useEffect(() => {
+    if (!restoringSession) return undefined;
+    let active = true;
+    getCurrentAdmin()
+      .then((admin) => { if (active) handleAuthenticated(admin); })
+      .catch(() => {})
+      .finally(() => { if (active) setRestoringSession(false); });
+    return () => { active = false; };
+    // Runs once on load; later sign-in goes through handleAuthenticated.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!protectedScreen) return;
@@ -98,6 +152,10 @@ function App() {
       active = false;
     };
   }, [screen, protectedScreen]);
+
+  if (restoringSession) {
+    return <div className="session-loading">Checking your admin session…</div>;
+  }
 
   if (protectedScreen && dashboardAccess === "checking") {
     return <div className="session-loading">Checking your admin session…</div>;
@@ -147,7 +205,19 @@ function App() {
   if (screen === "profile" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Profile currentAdmin={currentAdmin} onNavigate={navigate} onAdminChanged={setCurrentAdmin} /></ScreenErrorBoundary>;
   if (screen === "reports" && dashboardAccess === "allowed") return <ScreenErrorBoundary><Reports currentAdmin={currentAdmin} onNavigate={navigate} /></ScreenErrorBoundary>;
 
-  return <AuthenticationApp onAuthenticated={handleAuthenticated} />;
+  return (
+    <>
+      {sessionNotice ? <p className="session-notice" role="status">{sessionNotice}</p> : null}
+      <AuthenticationApp onAuthenticated={handleAuthenticated} />
+    </>
+  );
 }
 
-export default App;
+export default function App() {
+  return (
+    <>
+      <AppShell />
+      <SignOutControl />
+    </>
+  );
+}

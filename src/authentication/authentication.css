@@ -842,3 +842,32 @@ button:disabled {
     font-size: 15px;
   }
 }
+
+/* Session controls: a visible Logout for signed-in administrators and a notice on the sign-in screen after the session ends. */
+.session-logout {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 900;
+  padding: 9px 16px;
+  border: 1px solid #574aa7;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #574aa7;
+  font: 600 14px/1.2 Arial, sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+.session-logout:hover { background: #f2f0fb; }
+.session-logout:disabled { opacity: 0.6; cursor: default; }
+.session-logout__error { position: fixed; right: 16px; bottom: 60px; margin: 0; color: #b00020; font: 14px Arial, sans-serif; }
+.session-notice {
+  margin: 16px auto 0;
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff6e0;
+  color: #5a4300;
+  font: 14px/1.4 Arial, sans-serif;
+  text-align: center;
+}
