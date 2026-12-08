@@ -3,6 +3,8 @@
 // Browsers never receive the backend origin, and sensitive responses are returned with no-store headers.
 import {
   MAX_REQUEST_BODY_BYTES,
+  PUBLIC_REDIRECT_PATH,
+  UPSTREAM_PUBLIC_REDIRECT_PATH,
   NO_STORE_HEADERS,
   REFRESH_COOKIE_NAME,
   UPSTREAM_TIMEOUT_MS,
@@ -96,7 +98,8 @@ export default async function handler(req, res) {
 
   let upstreamResponse;
   try {
-    upstreamResponse = await fetch(`${upstream.origin}${pathname}${url.search}`, {
+    const upstreamPath = pathname === PUBLIC_REDIRECT_PATH ? UPSTREAM_PUBLIC_REDIRECT_PATH : pathname;
+    upstreamResponse = await fetch(`${upstream.origin}${upstreamPath}${url.search}`, {
       method: req.method,
       headers: upstreamHeaders,
       body,
@@ -114,6 +117,11 @@ export default async function handler(req, res) {
   const headers = { ...responseHeadersFor(upstreamResponse.headers), ...NO_STORE_HEADERS };
   res.statusCode = upstreamResponse.status;
   for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
+  // The public account-deletion page redirects to the app service. Only that redirect target is passed on.
+  const location = upstreamResponse.headers.get("location");
+  if (pathname === PUBLIC_REDIRECT_PATH && location && upstreamResponse.status >= 300 && upstreamResponse.status < 400) {
+    res.setHeader("Location", location);
+  }
 
   const setCookies = typeof upstreamResponse.headers.getSetCookie === "function" ? upstreamResponse.headers.getSetCookie() : [];
   const refreshCookies = setCookies

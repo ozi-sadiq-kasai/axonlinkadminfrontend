@@ -81,6 +81,11 @@ export const UPSTREAM_TIMEOUT_MS = 25000;
 export const MAX_REQUEST_BODY_BYTES = 256 * 1024;
 export const REFRESH_COOKIE_NAME = "axonlink_admin_refresh";
 
+// The public account-deletion page is a redirect served by the admin backend at /account-deletion. The console reaches it
+// at /api/account-deletion so the Vercel function receives it; the proxy maps it back. It is the only non-API route.
+export const PUBLIC_REDIRECT_PATH = "/api/account-deletion";
+export const UPSTREAM_PUBLIC_REDIRECT_PATH = "/account-deletion";
+
 // Returns the list of methods allowed for a path, or null when the path is not on the allowlist.
 export function allowedMethodsFor(pathname) {
   const matches = PROXY_ROUTES.filter(([, pattern]) => pattern.test(pathname));
@@ -105,6 +110,10 @@ export function isSafePath(pathname) {
 
 // Decide whether a request may be forwarded. Returns { ok: true } or { ok: false, status, message }.
 export function evaluateRequest({ method, pathname, headers, ownOrigin, extraOrigins = [] }) {
+  if (pathname === PUBLIC_REDIRECT_PATH) {
+    return method === "GET" ? { ok: true } : { ok: false, status: 405, message: "Method not allowed for this route." };
+  }
+  if (pathname === "/account-deletion") return { ok: false, status: 404, message: "Route not found." };
   if (!isSafePath(pathname)) return { ok: false, status: 404, message: "Route not found." };
   const methods = allowedMethodsFor(pathname);
   if (!methods) return { ok: false, status: 404, message: "Route not found." };

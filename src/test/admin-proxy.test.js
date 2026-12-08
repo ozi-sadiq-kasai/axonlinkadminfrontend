@@ -21,7 +21,7 @@ describe("proxy route allowlist", () => {
   });
 
   it("returns 404 for anything not on the allowlist, including other backend areas", () => {
-    for (const pathname of ["/api/unknown", "/api/app/exports", "/api/admins/x/secret", "/account-deletion", "/api/health", "/"]) {
+    for (const pathname of ["/api/unknown", "/api/app/exports", "/api/admins/x/secret", "/api/health", "/", "/uploads/x.pdf"]) {
       expect(evaluateRequest({ method: "GET", pathname, headers: {}, ownOrigin: OWN })).toMatchObject({ ok: false, status: 404 });
     }
   });
@@ -30,6 +30,12 @@ describe("proxy route allowlist", () => {
     expect(evaluateRequest({ method: "DELETE", pathname: "/api/app/dashboard", headers: {}, ownOrigin: OWN })).toMatchObject({ ok: false, status: 405 });
     expect(evaluateRequest({ method: "POST", pathname: "/api/app/patients", headers: {}, ownOrigin: OWN })).toMatchObject({ ok: false, status: 405 });
     expect(allowedMethodsFor("/api/app/health-resources")).toEqual(["GET", "POST"]);
+  });
+
+  it("allows only the public account-deletion redirect outside /api, and only for GET", () => {
+    expect(evaluateRequest({ method: "GET", pathname: "/api/account-deletion", headers: {}, ownOrigin: OWN }).ok).toBe(true);
+    expect(evaluateRequest({ method: "POST", pathname: "/api/account-deletion", headers: {}, ownOrigin: OWN })).toMatchObject({ ok: false, status: 405 });
+    expect(evaluateRequest({ method: "GET", pathname: "/account-deletion", headers: {}, ownOrigin: OWN })).toMatchObject({ ok: false, status: 404 });
   });
 
   it("refuses traversal, encoded separators and dot segments", () => {
@@ -220,6 +226,25 @@ describe("proxy handler", () => {
       body: "",
     }), fakeResponse());
     expect(fetchMock.mock.calls[0][1].headers.cookie).toBe("axonlink_admin_refresh=r1");
+  });
+
+  it("passes on only the account-deletion redirect target, with no-store", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 302, headers: { location: "https://app.example.test/account-deletion?scope=ADMIN", server: "railway" } }));
+    const res = fakeResponse();
+    await handler(fakeRequest({ url: "/api/account-deletion" }), res);
+    expect(res.statusCode).toBe(302);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://admin-backend.example.test/account-deletion");
+    expect(res.getHeader("location")).toBe("https://app.example.test/account-deletion?scope=ADMIN");
+    expect(res.getHeader("cache-control")).toMatch(/no-store/);
+    expect(res.getHeader("server")).toBeUndefined();
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("manual");
+  });
+
+  it("does not pass a Location header from ordinary API responses", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 302, headers: { "content-type": "application/json", location: "https://elsewhere.example.test/" } }));
+    const res = fakeResponse();
+    await handler(fakeRequest({ url: "/api/app/dashboard" }), res);
+    expect(res.getHeader("location")).toBeUndefined();
   });
 
   it("returns no-store on 204 responses too and never returns upstream server headers", async () => {
