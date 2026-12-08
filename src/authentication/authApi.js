@@ -276,7 +276,14 @@ export function getClassificationRequest(id) {
   return request(`/api/app/classification-requests/${encodeURIComponent(id)}`, { authenticated:true });
 }
 
-export function getAppAlliedMedicalOfficers() { return request("/api/app/allied-medical-officers", { authenticated: true }); }
+export function getAppAlliedMedicalOfficers({ page, search = "", status = "" } = {}) {
+  const query = new URLSearchParams();
+  if (page !== undefined) { query.set("page", String(page)); query.set("limit", "20"); }
+  if (search) query.set("search", search);
+  if (status) query.set("status", status);
+  const suffix = query.toString() ? `?${query}` : "";
+  return request(`/api/app/allied-medical-officers${suffix}`, { authenticated: true });
+}
 export function getAppAlliedMedicalOfficer(id) { return request(`/api/app/allied-medical-officers/${encodeURIComponent(id)}`, { authenticated: true }); }
 export function reviewAppAlliedMedicalOfficer(id, details) { return request(`/api/app/allied-medical-officers/${encodeURIComponent(id)}/review`, { method: "POST", body: details, authenticated: true }); }
 
