@@ -23,6 +23,9 @@
 .cp-list small { color: #888; }
 .cp-list--missing li { color: #b42318; }
 .cp-list--invalid li { color: #b42318; }
+.cp-missing-highlight { color: #b42318; font-weight: 600; }
+.cp-missing-highlight small { color: #b42318; font-weight: 500; }
+.cp-note--availability { border-left: 3px solid #b42318; color: #5c1a14; background: #fdeeee; }
 .cp-ok { margin: 0; color: #15943b; font-size: 13px; }
 .cp-restricted { margin: 0 0 6px; color: #b42318; font-size: 13px; }
 .cp-restrictions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }

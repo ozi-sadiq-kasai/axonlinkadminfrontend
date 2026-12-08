@@ -32,7 +32,7 @@ describe("completion per classification", () => {
   it("an incomplete specialist lists the checkpoint and the missing field, and recounts the percentage", () => {
     const readiness = markIncomplete(specialistReadiness(), "gender", "gender");
     render(<ProfileCompletionPanel readiness={readiness} />);
-    expect(screen.getByText(/Professional Profile Completion: 89%/)).toBeInTheDocument();
+    expect(screen.getByText(/Professional Profile Completion: 90%/)).toBeInTheDocument(); // 9 of 10 Specialist checkpoints
     const checkpoints = screen.getByRole("heading", { name: "Incomplete compulsory checkpoints" }).parentElement;
     expect(within(checkpoints).getByText("Gender")).toBeInTheDocument();
     const missing = screen.getByRole("heading", { name: "Missing compulsory fields" }).parentElement;
@@ -131,17 +131,22 @@ describe("Allied credentials are one-of", () => {
 });
 
 describe("Explore, booking and availability", () => {
-  it("a Specialist can be listed on Explore without configured availability (D6)", () => {
-    const readiness = specialistReadiness({
-      availability: { status: "NOT_CONFIGURED", enabled: true, configured: false, requiredForCompletion: false },
-      booking: { eligible: false, status: "NO_CONFIGURED_AVAILABILITY", reasons: [{ code: "NO_CONFIGURED_AVAILABILITY", message: "Set weekly availability to accept bookings." }], bookableSlots: { evaluated: false, timeZone: "Africa/Lagos", from: null, to: null, days: 7, count: 0, nextScheduledAt: null } },
-    });
+  it("a Specialist without configured availability is not listed on Explore and the missing availability is highlighted", () => {
+    const readiness = markIncomplete(specialistReadiness({
+      availability: { status: "NOT_CONFIGURED", enabled: true, configured: false, requiredForCompletion: true },
+      clinicalWorkflow: { eligible: false, reasons: [{ code: "PROFILE_INCOMPLETE", message: "Compulsory profile information missing: Availability." }] },
+      explore: { eligible: false, reasons: [{ code: "PROFILE_INCOMPLETE", message: "Compulsory profile information missing: Availability." }] },
+      booking: { eligible: false, status: "NOT_ELIGIBLE", reasons: [{ code: "PROFILE_INCOMPLETE", message: "Compulsory profile information missing: Availability." }], bookableSlots: { evaluated: false, timeZone: "Africa/Lagos", from: null, to: null, days: 7, count: 0, nextScheduledAt: null } },
+    }), "availability", "availability");
     render(<>{overview(readiness, "Specialist")}<ProfileCompletionPanel readiness={readiness} /></>);
-    expect(screen.getByText(/Professional Profile Completion: 100%/)).toBeInTheDocument();
-    expect(screen.getByText("Listed on Explore.")).toBeInTheDocument();
-    expect(indicator("Explore listing")).toHaveTextContent("Listed");
+    expect(screen.getByText(/Professional Profile Completion: 90%/)).toBeInTheDocument();
+    expect(screen.getByText("Not listed on Explore:")).toBeInTheDocument();
+    expect(screen.getAllByText("Compulsory profile information missing: Availability.", { selector: "li" }).length).toBeGreaterThan(0);
+    expect(indicator("Explore listing")).toHaveTextContent("Not listed");
     expect(indicator("Availability configuration")).toHaveTextContent("Not configured");
-    expect(indicator("Booking")).toHaveTextContent("Availability not set");
+    const checkpoints = screen.getByRole("heading", { name: "Incomplete compulsory checkpoints" }).parentElement;
+    expect(within(checkpoints).getByText("Availability").closest("li")).toHaveClass("cp-missing-highlight");
+    expect(screen.getByRole("note")).toHaveTextContent("Availability is missing.");
   });
 
   it("a Medical Officer is not listed on Explore, with the server reason shown", () => {
@@ -181,5 +186,32 @@ describe("responsive layout", () => {
     render(overview(specialistReadiness()));
     expect(screen.getByRole("list", { name: "Profile status" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(9);
+  });
+});
+
+describe("approval of licence and degree submissions", () => {
+  it("a pending licence shows that approval is blocked and names the missing supporting information", () => {
+    const readiness = specialistReadiness();
+    const licence = readiness.credentials.items.find((item) => item.documentKey === "LICENSE");
+    licence.state = "PENDING_VERIFICATION";
+    const documents = { LICENSE: { present: true, verified: false, approvalMissing: ["Issuing authority", "Issue date"], url: "https://files.invalid/licence" } };
+    render(<CredentialVerification readiness={readiness} documents={documents} onReview={vi.fn()} />);
+    expect(credentialRow("Medical Licence")).toHaveTextContent("Approval blocked: supporting information missing, Issuing authority, Issue date.");
+  });
+
+  it("an approved or fully supported submission shows no blocked-approval line", () => {
+    const readiness = specialistReadiness();
+    render(<CredentialVerification readiness={readiness} documents={{ LICENSE: { present: true, approvalMissing: [] }, DEGREE: { present: true, approvalMissing: ["Graduation year"] } }} onReview={vi.fn()} />);
+    expect(screen.queryByText(/Approval blocked/)).not.toBeInTheDocument();
+  });
+
+  it("an Allied licence uses the review key the API accepts, not the backend's checkpoint key", () => {
+    const onReview = vi.fn();
+    const readiness = alliedReadiness(pendingCertificate);
+    readiness.credentials.items = [{ key: "professionalLicence", label: "Professional Licence", required: false, documentKey: "LICENCE", state: "PENDING_VERIFICATION", reason: null }];
+    render(<CredentialVerification readiness={readiness} documents={{ LICENSE: { present: true, approvalMissing: ["Folio number"] } }} onReview={onReview} />);
+    expect(credentialRow("Professional Licence")).toHaveTextContent("Approval blocked: supporting information missing, Folio number.");
+    fireEvent.click(within(credentialRow("Professional Licence")).getByRole("button", { name: "Review document" }));
+    expect(onReview).toHaveBeenCalledWith("LICENSE");
   });
 });

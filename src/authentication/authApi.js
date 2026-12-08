@@ -85,7 +85,9 @@ async function request(path, { method = "GET", body, authenticated = false, retr
     throw new ApiError(message, 0);
   }
 
-  if (response.status === 401 && authenticated && retry) {
+  // Only idempotent reads are replayed after a renewed session. A rejected POST/PUT/PATCH/DELETE is never repeated,
+  // so an administrative action cannot run twice.
+  if (response.status === 401 && authenticated && retry && (method === "GET" || method === "HEAD")) {
     const restored = await refreshSession().catch(() => null);
     if (restored) return request(path, { method, body, authenticated, retry: false, timeoutMs });
   }
@@ -133,10 +135,20 @@ export async function resetAdminPassword(resetToken, password) {
   return request("/api/auth/reset-password", { method: "POST", body: { resetToken, password } });
 }
 
-export async function refreshSession() {
-  const payload = await request("/api/auth/refresh", { method: "POST", retry: false });
-  acceptSession(payload);
-  return currentAdmin;
+// Concurrent callers share one refresh request, so a burst of 401s cannot rotate the refresh token more than once.
+let refreshInFlight = null;
+export function refreshSession() {
+  if (!refreshInFlight) {
+    refreshInFlight = request("/api/auth/refresh", { method: "POST", retry: false })
+      .then((payload) => {
+        acceptSession(payload);
+        return currentAdmin;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
 }
 
 export async function getCurrentAdmin() {
@@ -150,6 +162,22 @@ export async function logoutAdmin() {
   await request("/api/auth/logout", { method: "POST" }).catch(() => null);
   accessToken = "";
   currentAdmin = null;
+  clearCachedAdminDrafts();
+}
+
+// Unsaved article drafts are kept in sessionStorage for recovery. They belong to the signed-in administrator, so they are
+// removed when that administrator signs out.
+function clearCachedAdminDrafts() {
+  try {
+    const keys = [];
+    for (let index = 0; index < window.sessionStorage.length; index += 1) {
+      const key = window.sessionStorage.key(index);
+      if (key && key.startsWith("hr-unsaved-edits:")) keys.push(key);
+    }
+    keys.forEach((key) => window.sessionStorage.removeItem(key));
+  } catch {
+    // Storage can be unavailable in private browsing; there is nothing to clear in that case.
+  }
 }
 
 export function getApiBaseUrl() {

@@ -84,6 +84,18 @@ function Reasons({ title, eligible, reasons, eligibleText, restrictedText }) {
   </div>;
 }
 
+// Availability is a compulsory checkpoint for every classification. While it is missing, say what that blocks, and
+// keep the configured schedule distinct from the bookable slots the engine derives from it.
+export function AvailabilityNote({ readiness }) {
+  const checkpoint = readiness.profileCompletion.checkpoints.find((item) => item.key === "availability");
+  if (!checkpoint || checkpoint.completed === true) return null;
+  return <p className="cp-note cp-note--availability" role="note">
+    <b>Availability is missing.</b> Availability is a compulsory checkpoint, so the profile stays incomplete,
+    clinical workflow access and Explore listing stay restricted, and no bookable time can be offered.
+    Configured availability is the weekly schedule; bookable slots are derived from it and from existing appointments.
+  </p>;
+}
+
 export function ProfileCompletionPanel({ readiness }) {
   const completion = readiness.profileCompletion;
   const incomplete = completion.checkpoints.filter((item) => item.state === "INCOMPLETE");
@@ -103,10 +115,11 @@ export function ProfileCompletionPanel({ readiness }) {
       <p><b>Professional Profile Completion: {completion.percentage}%</b> — {completion.completedCount} of {completion.totalCount} checkpoints completed</p>
     </div>
     <IndicatorNote readiness={readiness} />
+    <AvailabilityNote readiness={readiness} />
     <div className="cp-columns">
       <div>
         <h3>Incomplete compulsory checkpoints</h3>
-        {incomplete.length ? <ul className="cp-list">{incomplete.map((item) => <li key={item.key}>{item.label}</li>)}</ul> : <p className="cp-ok">None</p>}
+        {incomplete.length ? <ul className="cp-list">{incomplete.map((item) => <li key={item.key} className={item.key === "availability" ? "cp-missing-highlight" : undefined}>{item.label}{item.key === "availability" ? <small> · compulsory</small> : null}</li>)}</ul> : <p className="cp-ok">None</p>}
       </div>
       <div>
         <h3>Missing compulsory fields</h3>
@@ -177,6 +190,9 @@ export function ProfessionalInformation({ readiness, values, classification }) {
   </section>;
 }
 
+// The clinical backend names an Allied licence documentKey "LICENCE"; the review API and the document list use "LICENSE".
+const reviewDocumentKey = (documentKey) => (documentKey === "LICENCE" ? "LICENSE" : documentKey);
+
 export function CredentialVerification({ readiness, documents, onReview }) {
   const credentials = readiness.credentials;
   const stateChip = {
@@ -195,14 +211,17 @@ export function CredentialVerification({ readiness, documents, onReview }) {
     <div className="cp-credentials">
       {credentials.items.map((item) => {
         const chip = stateChip[item.state] || { label: titleCase(item.state), tone: "pending" };
-        const hasDocument = Boolean(item.documentKey && documents[item.documentKey]);
+        const documentKey = reviewDocumentKey(item.documentKey);
+        const hasDocument = Boolean(documentKey && documents[documentKey]);
+        const approvalMissing = item.state === "PENDING_VERIFICATION" && hasDocument ? (documents[documentKey].approvalMissing || []) : [];
         return <div className="cp-credential" key={item.key}>
           <div><b>{item.label}</b>{!item.required && <small> · one of two</small>}</div>
           <em className={`state ${chip.tone}`}>{chip.label}</em>
           {item.reason && <p className="cp-reason">Reason: {item.reason}</p>}
           {item.state === "REJECTED" && <p className="cp-reason">A fresh certificate or licence is required before resubmission.</p>}
+          {approvalMissing.length > 0 && <p className="cp-reason cp-missing-highlight" role="note">Approval blocked: supporting information missing, {approvalMissing.join(", ")}.</p>}
           {hasDocument
-            ? <button type="button" onClick={() => onReview(item.documentKey)}>Review document</button>
+            ? <button type="button" onClick={() => onReview(documentKey)}>Review document</button>
             : <span className="cp-muted">No document submitted</span>}
         </div>;
       })}
