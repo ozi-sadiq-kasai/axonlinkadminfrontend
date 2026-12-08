@@ -6,7 +6,7 @@ const date=value=>value?new Date(value).toLocaleDateString():'—';
 export default function GuestClinicians({currentAdmin,onNavigate}) {
  const [page,setPage]=useState(1),[data,setData]=useState(null),[error,setError]=useState('');
  useEffect(()=>{let active=true;setData(null);setError('');getAppGuestClinicians(page).then(d=>active&&setData(d)).catch(e=>active&&setError(e.message));return()=>{active=false}},[page]);
- return <Shell currentAdmin={currentAdmin} onNavigate={onNavigate} pageTitle="Guest Clinicians"><div className="sp-content">
+ return <Shell currentAdmin={currentAdmin} onNavigate={onNavigate} pageTitle="Guest Clinicians" activeScreen="guest-clinicians"><div className="sp-content">
  <p>Grouped by self-reported email for operational reporting. Matching declarations do not prove identity. Historical submissions remain unverified at submission.</p>
  {error&&<p role="alert">{error}</p>}
  {!data&&!error&&<p>Loading guest clinicians…</p>}
