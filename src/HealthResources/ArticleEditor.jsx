@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  createHealthResource, getHealthResource, previewHealthResource, publishHealthResource, reorderHealthResource, saveHealthResourceDraft,
+  createHealthResource, getHealthResource, previewHealthResource, publishHealthResource, saveHealthResourceDraft,
   archiveHealthResource, unpublishHealthResource,
 } from "../authentication/authApi";
 import ArticleRenderer from "./ArticleRenderer";
@@ -61,8 +61,6 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
   const [publishBusy, setPublishBusy] = useState(false);
   const [publishErrors, setPublishErrors] = useState([]);
   const [publishNotice, setPublishNotice] = useState("");
-  const [displayOrder, setDisplayOrder] = useState(0);
-  const [orderBusy, setOrderBusy] = useState(false);
   const [preview, setPreview] = useState(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewError, setPreviewError] = useState("");
@@ -82,7 +80,6 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
     setForm(nextForm);
     setBaseline(serializeForm(nextForm));
     setVersion(latest.version);
-    setDisplayOrder(latest.displayOrder ?? 0);
     setSlugTouched(true);
     setFieldErrors({});
     setSaveErrors([]);
@@ -252,21 +249,6 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
       }
     } finally {
       if (mounted.current) setPublishBusy(false);
-    }
-  }
-
-  async function saveDisplayOrder() {
-    setOrderBusy(true);
-    setPublishNotice("");
-    try {
-      const result = await reorderHealthResource(articleId, version, Number(displayOrder));
-      setVersion(result.version);
-      setPublishNotice("Display order saved.");
-    } catch (reason) {
-      setPublishNotice("");
-      setPublishErrors([reason.message || "The display order could not be saved."]);
-    } finally {
-      if (mounted.current) setOrderBusy(false);
     }
   }
 
@@ -467,22 +449,11 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
               hasDraft={hasDraft && !isNew}
               dirty={dirty}
               requirements={requirements}
-              busy={publishBusy || orderBusy}
+              busy={publishBusy}
               errors={publishErrors}
               onAction={runPublication}
             />
             {publishNotice ? <p className="hr-success-inline" role="status">{publishNotice}</p> : null}
-
-            {!isNew && capabilities.canDraft && !readOnly ? (
-              <section className="hr-panel">
-                <h2>Display order</h2>
-                <p className="hr-muted hr-small">Lower numbers appear first in the app.</p>
-                <div className="hr-row">
-                  <input className="hr-input hr-input--compact" type="number" min={0} max={10000} value={displayOrder} onChange={(event) => setDisplayOrder(event.target.value)} aria-label="Display order" />
-                  <button type="button" className="hr-button" disabled={orderBusy || version === undefined} onClick={saveDisplayOrder}>{orderBusy ? "Saving…" : "Save order"}</button>
-                </div>
-              </section>
-            ) : null}
 
             <section className="hr-panel">
               <h2>Preview</h2>

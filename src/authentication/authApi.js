@@ -310,4 +310,3 @@ export const getHealthResourceRevision = (articleId, revisionId) => request(arti
 export const requestHealthResourceMediaUpload = (body) => request(healthResourcePath("/media"), { method: "POST", body, authenticated: true });
 export const verifyHealthResourceMedia = (mediaId) => request(healthResourcePath(`/media/${encodeURIComponent(mediaId)}/verify`), { method: "POST", authenticated: true });
 export const finaliseHealthResourceMedia = (mediaId) => request(healthResourcePath(`/media/${encodeURIComponent(mediaId)}/finalise`), { method: "POST", authenticated: true });
-export const reorderHealthResource = (articleId, expectedVersion, displayOrder) => request(articlePath(articleId, "/order"), { method: "POST", body: { expectedVersion, displayOrder }, authenticated: true });
