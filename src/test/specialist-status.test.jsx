@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ getAppSpecialists: vi.fn(), getAppSpecialist: vi.fn(), reviewAppSpecialistDocument: vi.fn(), grantAppPatientRecordAccess: vi.fn(), revokeAppPatientRecordAccess: vi.fn() }));
 vi.mock("../authentication/authApi", () => api);
 import Specialists from "../Specialists/Specialists";
+import { specialistReadiness } from "./fixtures/clinicianReadiness";
 const base = { id: "one", firstName: "Ada", lastName: "Okafor", accountStatus: "ACTIVE", status: "ACTIVE", facilities: [], submittedDocuments: ["LICENSE", "DEGREE"] };
 let approved;
 beforeEach(() => { vi.clearAllMocks(); approved = false; });
@@ -23,12 +24,18 @@ it("separates account and professional statuses and excludes only verified clini
 it("successful review refreshes profile and both tables without reloading the dashboard", async () => {
   const row = () => ({ ...base, verified: approved, professionalVerified: approved, professionalVerificationStatus: approved ? "VERIFIED" : "PENDING_VERIFICATION" });
   api.getAppSpecialists.mockImplementation(async () => ({ specialists: [row()] }));
-  api.getAppSpecialist.mockImplementation(async () => ({ specialist: row(), appointments: [], referrals: [], accessGrants: [], verificationHistory: [], documents: { LICENSE: { present: true, verified: true }, DEGREE: { present: true, verified: approved } } }));
+  // The readiness object comes from the clinical service; the Medical Degree row follows the approval state the test drives.
+  const readiness = () => {
+    const value = specialistReadiness();
+    value.credentials.items = value.credentials.items.map((item) => item.key === "degree" ? { ...item, state: approved ? "APPROVED" : "PENDING_VERIFICATION" } : item);
+    return value;
+  };
+  api.getAppSpecialist.mockImplementation(async () => ({ specialist: row(), profileReadiness: readiness(), appointments: [], referrals: [], accessGrants: [], verificationHistory: [], documents: { LICENSE: { present: true, verified: true }, DEGREE: { present: true, verified: approved } } }));
   api.reviewAppSpecialistDocument.mockImplementation(async () => { approved = true; });
   render(<Specialists currentAdmin={{ role: "SUPER_ADMIN" }} onNavigate={() => {}} />);
   fireEvent.click(await screen.findByRole("button", { name: "View Profile" }));
-  fireEvent.click(await screen.findByRole("button", { name: /license verification/i }));
-  fireEvent.click(screen.getByRole("button", { name: /Medical Degree/ }));
+  const degreeRow = (await screen.findByText("Medical Degree", { selector: "b" })).closest(".cp-credential");
+  fireEvent.click(within(degreeRow).getByRole("button", { name: "Review document" }));
   fireEvent.click(screen.getByRole("button", { name: "Approve", exact: true }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm", exact: true }));
   await waitFor(() => expect(api.getAppSpecialist).toHaveBeenCalledTimes(2));

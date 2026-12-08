@@ -1,0 +1,55 @@
+/* Clinician profile sections. Colours and type follow the admin clinician screens (specialists.css). */
+.cp-overview { display: grid; gap: 14px; }
+.cp-overview__identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.cp-overview__identity h2 { margin: 0 0 4px; font-size: 18px; overflow-wrap: anywhere; }
+.cp-overview__identity > div { min-width: 0; }
+.cp-avatar { display: grid; place-items: center; flex: 0 0 56px; width: 56px; height: 56px; border-radius: 50%; background: #574aa7; color: #fff; font-style: normal; font-size: 18px; }
+.cp-muted { margin: 0; color: #888; font-size: 13px; overflow-wrap: anywhere; }
+.cp-indicators { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cp-indicator { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+.cp-indicator > span { color: #777; font-size: 12px; overflow-wrap: anywhere; }
+.cp-indicator .state { overflow-wrap: anywhere; white-space: normal; }
+.cp-plain { font-style: normal; color: #574aa7; font-size: 14px; overflow-wrap: anywhere; }
+
+.cp-note { margin: 0; padding: 10px 12px; border-radius: 6px; background: #fff7e8; color: #8a5a0b; font-size: 13px; }
+.cp-completion h3, .cp-restriction h3 { margin: 0 0 8px; font-size: 13px; color: #555; }
+.cp-progress { display: grid; gap: 8px; margin-bottom: 14px; }
+.cp-progress p { margin: 0; color: #555; overflow-wrap: anywhere; }
+.cp-progress__track { height: 10px; border-radius: 6px; background: #eee; overflow: hidden; }
+.cp-progress__track span { display: block; height: 100%; background: #574aa7; border-radius: 6px; }
+.cp-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.cp-list { margin: 0; padding-left: 18px; color: #555; }
+.cp-list li { overflow-wrap: anywhere; }
+.cp-list small { color: #888; }
+.cp-list--missing li { color: #b42318; }
+.cp-list--invalid li { color: #b42318; }
+.cp-ok { margin: 0; color: #15943b; font-size: 13px; }
+.cp-restricted { margin: 0 0 6px; color: #b42318; font-size: 13px; }
+.cp-restrictions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.cp-restriction { padding: 12px; border: 1px solid #ddd; border-radius: 8px; min-width: 0; }
+.cp-restriction ul { margin: 0; padding-left: 18px; font-size: 13px; overflow-wrap: anywhere; }
+
+.cp-fields { display: grid; gap: 8px; }
+.cp-field { display: grid; grid-template-columns: minmax(120px, 0.9fr) minmax(0, 1.4fr) auto; gap: 10px; align-items: center; padding: 9px 10px; border: 1px solid #eee; border-radius: 6px; min-width: 0; }
+.cp-field__label { color: #666; font-size: 13px; overflow-wrap: anywhere; }
+.cp-field__value { color: #333; font-size: 14px; overflow-wrap: anywhere; min-width: 0; }
+.cp-field__tag { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.cp-field__tag small { color: #888; font-size: 11px; }
+.cp-field--missing { border-color: #f3b4ae; background: #fff7f6; }
+.cp-field--missing .cp-field__value { color: #b42318; }
+.cp-field--invalid { border-color: #f3b4ae; }
+
+.cp-credentials { display: grid; gap: 10px; }
+.cp-credential { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid #eee; border-radius: 6px; }
+.cp-credential > div { min-width: 0; overflow-wrap: anywhere; }
+.cp-credential small { color: #888; }
+.cp-credential .cp-reason { margin: 0; color: #b42318; font-size: 12px; overflow-wrap: anywhere; }
+.cp-credential button { justify-self: end; }
+.cp-credential .state { justify-self: start; }
+
+@media (max-width: 760px) {
+  .cp-field { grid-template-columns: 1fr; gap: 4px; }
+  .cp-field__tag { justify-content: flex-start; }
+  .cp-credential { grid-template-columns: 1fr; }
+  .cp-credential button, .cp-credential .state { justify-self: start; }
+}

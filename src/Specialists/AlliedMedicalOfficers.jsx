@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Shell, DocumentReview, EmploymentDocument } from "./Specialists";
+import { ClinicianOverview, ProfileCompletionPanel, PersonalInformation, ProfessionalInformation, CredentialVerification } from "./ClinicianProfileSections";
 import { getAppAlliedMedicalOfficers, getAppAlliedMedicalOfficer, reviewAppAlliedMedicalOfficer } from "../authentication/authApi";
 
 const statusText = value => String(value || "NOT_SUBMITTED").replaceAll("_", " ");
@@ -11,29 +12,36 @@ function AlliedProfile({ id, currentAdmin, onNavigate, onBack }) {
   const [data, setData] = useState(null), [error, setError] = useState(""), [documentType, setDocumentType] = useState("");
   const load = useCallback(async () => { setError(""); const result = await getAppAlliedMedicalOfficer(id); setData(result); }, [id]);
   useEffect(() => { let live = true; getAppAlliedMedicalOfficer(id).then(value => { if (live) setData(value); }).catch(e => { if (live) setError(e.message); }); return () => { live = false; }; }, [id]);
-  const officer = data?.clinician, credential = data?.credential;
+  const officer = data?.clinician, credential = data?.credential, readiness = data?.profileReadiness;
+  // Document keys match the credential rows in profileReadiness, so the review opens the document the row describes.
   const documents = credential ? {
     CERTIFICATE: { url: credential.certificateUrl, name: credential.certificateName, label: "Professional Certificate", status: credential.certificateStatus, rejectionReason: credential.certificateRejectionReason },
     LICENCE: { url: credential.licenceUrl, name: credential.licenceName, label: "Professional Licence", status: credential.licenceStatus, rejectionReason: credential.licenceRejectionReason }
   } : {};
   const selected = documents[documentType];
-  // Policy-derived status from the server (one approved document is sufficient); falls back to the stored status.
-  const shownStatus = credential?.verificationStatus ?? credential?.status;
+  const initials = `${officer?.firstName?.[0] || ""}${officer?.lastName?.[0] || ""}`.toUpperCase() || "AM";
+  const personal = officer ? {
+    firstName: officer.firstName, lastName: officer.lastName, email: officer.email, phone: officer.phone,
+    dateOfBirth: officer.dateOfBirth ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(officer.dateOfBirth)) : null,
+    gender: officer.gender, state: officer.state, lga: officer.lga, area: officer.area, addressLine: officer.addressLine
+  } : {};
+  const professional = officer ? {
+    experienceStartYear: officer.experienceStartYear, alliedCategory: credential?.category, alliedProfession: credential?.profession,
+    alliedQualification: credential?.qualification, alliedRegistrationNumber: credential?.registrationNumber, alliedInstitution: credential?.institution
+  } : {};
   return <Shell currentAdmin={currentAdmin} onNavigate={onNavigate} pageTitle="Allied Medical Officer Profile" activeScreen="allied-medical-officers"><div className="sp-content">
     <button className="back" onClick={onBack}>← Back to Allied Medical Officers</button>
-    <button onClick={() => load().catch(e => setError(e.message))}>Refresh credentials</button>
     {error && <p className="sp-error" role="alert">{error}</p>}
-    {!officer ? <div className="sp-empty">{error ? "Profile unavailable" : "Loading profile…"}</div> : <>
-      <section className="sp-card profile-head"><div><h2>{officer.firstName} {officer.lastName}</h2><div>
-        {[["Email", officer.email], ["Verification Status", statusText(shownStatus)], ["Allied Category", credential?.category], ["Profession", credential?.profession], ["Professional Qualification", credential?.qualification], ["Registration Number", credential?.registrationNumber], ["Training Institution", credential?.institution], ["Submission Version", credential?.version]].map(([label,value]) => <span key={label}>{label}: {value || "Not provided"}</span>)}
-      </div></div></section>
+    {!officer ? <div className="sp-empty">{error ? "Profile unavailable" : "Loading profile…"}</div> : !readiness ? <p className="sp-error" role="alert">Profile readiness is unavailable from the clinical service. Refresh to try again.</p> : <>
+      <ClinicianOverview person={{ firstName: officer.firstName, lastName: officer.lastName, displayId: officer.displayId, joinedAt: officer.joinedAt ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(officer.joinedAt)) : "—" }}
+        initials={initials} readiness={readiness} subtitle={`Allied Medical Officer · ${credential?.category || "Category not provided"}`} />
+      <ProfileCompletionPanel readiness={readiness} />
+      <PersonalInformation readiness={readiness} values={personal} />
+      <ProfessionalInformation readiness={readiness} values={professional} classification="ALLIED_MEDICAL_OFFICER" />
       <EmploymentDocument documents={data.employmentDocuments} />
-      {shownStatus === "REJECTED" && <section className="sp-card"><h3>Rejection reason</h3><p>{credential.rejectionReason}</p><p>A fresh certificate or licence is required before resubmission.</p></section>}
-      {shownStatus === "PENDING_VERIFICATION" && credential.version > 1 && <p>Resubmitted credentials — version {credential.version}, awaiting review.</p>}
-      <section className="sp-card"><h2>Professional Credentials</h2><p>Credential approval does not grant clinical workflow access or public Specialist discovery.</p>
-        <div className="folders">{Object.entries(documents).map(([type, doc]) => <button key={type} className={doc.status === "REJECTED" && doc.url ? "rejected" : doc.status === "APPROVED" ? "verified" : "pending"} disabled={!doc.url} onClick={() => setDocumentType(type)}><b>{doc.label}</b><span>{doc.url ? statusText(doc.status) : "Not submitted"}</span></button>)}</div>
-        {!credential && <div className="sp-empty">No credentials submitted</div>}
-      </section>
+      <CredentialVerification readiness={readiness} documents={documents} onReview={setDocumentType} />
+      {credential?.version > 1 && <p className="cp-muted">Resubmitted credentials — version {credential.version}.</p>}
+      <button type="button" onClick={() => load().catch(e => setError(e.message))}>Refresh</button>
       {selected && <DocumentReview key={`${id}-${documentType}-${credential.version}-${selected.status}`} specialistId={id} type={documentType}
         document={{ present: Boolean(selected.url), url: selected.url, name: selected.name, verified: selected.status === "APPROVED", status: selected.status, version: credential.version, qualification: credential.qualification, institution: credential.institution, registrationNumber: credential.registrationNumber, submittedAt: credential.submittedAt, reviewedAt: credential.reviewedAt, rejectionReason: selected.rejectionReason }}
         documentTitle={selected.label} verificationChecks={["Name Matches Document", "Professional Qualification", "Issuing Institution"]} rejectionReasons={rejectionReasons}
