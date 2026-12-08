@@ -113,9 +113,15 @@ button.hr-timeline__item small { color: var(--hr-text); font-size: 13px; }
 
 /* Read-only article rendering (preview and history). Mirrors the patient app's structure, not its exact styling. */
 .hr-render { background: #fff; color: #2d2a3e; font-family: Inter, Arial, sans-serif; }
-.hr-render__brand { font-size: 12px; color: var(--hr-primary); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
-.hr-render__title { font-size: 22px; margin: 0 0 6px; }
-.hr-render__meta { font-size: 13px; color: var(--hr-text); margin: 0 0 12px; }
+/* Article banner: the same purple header as the patient app. Native-style flow layout, so it grows with its content. */
+.hr-banner { background: #5A51A6; color: #fff; border-radius: 20px; padding: 24px 22px; margin: 0 0 16px; display: grid; gap: 14px; box-sizing: border-box; max-width: 100%; min-width: 0; }
+.hr-banner__logo { display: block; width: 150px; max-width: 50%; height: auto; }
+.hr-banner__category { margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(255, 255, 255, .86); font-weight: 600; overflow-wrap: anywhere; }
+.hr-banner__title { margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
+.hr-banner__meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 4px; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, .9); }
+.hr-banner__date { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.hr-banner__author { flex: 1 1 0; min-width: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .hr-banner { padding: 20px 18px; } .hr-banner__title { font-size: 24px; line-height: 30px; } }
 .hr-render__intro { font-size: 15px; line-height: 1.5; }
 .hr-render__heading { font-size: 18px; margin: 18px 0 8px; }
 .hr-render__heading--3 { font-size: 16px; }

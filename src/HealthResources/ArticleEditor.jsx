@@ -9,7 +9,7 @@ import MediaField from "./MediaField";
 import PublicationPanel from "./PublicationPanel";
 import RevisionHistory from "./RevisionHistory";
 import {
-  HEALTH_RESOURCE_LIMITS, articleStateOf, draftPayloadFromForm, editorSourceOf, emptyForm, formFromRow, formatAdminDate,
+  HEALTH_RESOURCE_LIMITS, articleStateOf, draftPayloadFromForm, editorSourceOf, emptyForm, formFromRow, formatAdminDate, livePreviewArticle,
   ADMIN_REQUEST_LIMIT_BYTES, CONTENT_TYPE, isPdfForm, payloadBytes, publicationRequirements, serializeForm, slugFromTitle, validateFormForDraft,
 } from "./healthResourceModel";
 
@@ -368,10 +368,6 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
                     {fieldErrors.authorName ? <span className="hr-field__error" role="alert">{fieldErrors.authorName}</span> : null}
                   </label>
                   <label className="hr-field">
-                    <span className="hr-field__label">Author credentials</span>
-                    <input className="hr-input" value={form.authorCredentials} onChange={(event) => update({ authorCredentials: event.target.value })} />
-                  </label>
-                  <label className="hr-field">
                     <span className="hr-field__label">Medical reviewer (optional)</span>
                     <input className="hr-input" value={form.medicalReviewerName} onChange={(event) => update({ medicalReviewerName: event.target.value })} />
                   </label>
@@ -380,10 +376,6 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
                     <input className="hr-input" value={form.medicalReviewerCredentials} onChange={(event) => update({ medicalReviewerCredentials: event.target.value })} />
                   </label>
                 </div>
-                <label className="hr-field">
-                  <span className="hr-field__row"><span className="hr-field__label">Summary (shown on the article introduction)</span><LengthCounter value={form.introduction} max={HEALTH_RESOURCE_LIMITS.introduction} /></span>
-                  <textarea className="hr-input" rows={3} value={form.introduction} onChange={(event) => update({ introduction: event.target.value })} />
-                </label>
               </section>
 
               <section className="hr-section" aria-labelledby="hr-media-heading">
@@ -463,7 +455,7 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
 
             <section className="hr-panel">
               <h2>Preview</h2>
-              <p className="hr-muted hr-small">Preview shows the saved draft, or the live version if there is no draft. It never publishes anything.</p>
+              <p className="hr-muted hr-small">Title, category and author follow your edits as you type. The body and media show the saved draft, or the live version if there is no draft. It never publishes anything.</p>
               <button type="button" className="hr-button" disabled={isNew || previewBusy} onClick={runPreview}>{previewBusy ? "Opening…" : "Open preview"}</button>
               {previewError ? <p className="hr-alert" role="alert">{previewError}</p> : null}
               {preview ? (
@@ -475,7 +467,7 @@ export default function ArticleEditor({ articleId, capabilities, onDirtyChange, 
                         ? "Previewing the live published version. No draft is waiting."
                         : "Nothing to preview yet."}
                   </p>
-                  {preview.article ? <ArticleRenderer article={preview.article} mediaUrls={preview.mediaUrls} label="Article preview" /> : null}
+                  {preview.article ? <ArticleRenderer article={livePreviewArticle(preview, form, article)} mediaUrls={preview.mediaUrls} label="Article preview" /> : null}
                 </div>
               ) : null}
             </section>

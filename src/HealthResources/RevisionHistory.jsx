@@ -102,7 +102,7 @@ export default function RevisionHistory({ articleId }) {
           <p className="hr-alert-inline" role="note">
             Read-only {selected.kind === "version" ? `version ${selected.identifier}` : "snapshot of a recorded change"}. This content cannot be edited here.
           </p>
-          <ArticleRenderer article={snapshot} label="Historical content (read only)" />
+          <ArticleRenderer article={snapshot} label="Historical content (read only)" dateLabel={null} />
         </div>
       ) : !selected ? (
         <p className="hr-empty hr-history__hint">Select a version or a recorded change to see its stored content here.</p>

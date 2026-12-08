@@ -363,7 +363,6 @@ export function publicationRequirements(form) {
   if (!form.title.trim()) missing.push("Add an article title.");
   if (!form.slug.trim()) missing.push("Add a web address (slug).");
   if (!form.category.trim()) missing.push("Choose a category.");
-  if (!form.introduction.trim()) missing.push("Write an introduction.");
   if (!form.authorName.trim()) missing.push("Add the author's name.");
   if (!form.coverMediaId) missing.push("Add a cover image.");
   if (form.coverMediaId && !form.coverImageAlt.trim()) missing.push("Describe the cover image for people using screen readers.");
@@ -419,3 +418,41 @@ export const formatCalendarDate = (value) => {
 };
 
 export const isUuid = (value) => typeof value === "string" && UUID.test(value);
+
+// ── Article banner (preview) ─────────────────────────────────────────────────
+// Mirrors the patient app's banner: every value comes from the article, nothing is hard-coded, and missing values are
+// omitted. The date is the live publication date only; a draft that is not live shows an explicit unpublished state.
+export const UNPUBLISHED_DATE_LABEL = "Not yet published";
+
+const collapseSpaces = (value) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
+
+export function articleBannerContent(article) {
+  return {
+    category: collapseSpaces(article?.category).toUpperCase(),
+    title: collapseSpaces(article?.title),
+    author: collapseSpaces(article?.authorName),
+  };
+}
+
+// Same wording as the patient app ("March 4, 2026"), in UTC so the date does not move with the editor's time zone.
+export function formatBannerDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+// The preview follows the editor's metadata as it is typed. The body and media still come from the saved draft that
+// was last opened, and the date comes only from a live publication, never from a draft.
+export function livePreviewArticle(preview, form, article) {
+  if (!preview?.article) return null;
+  const livePublishedAt = preview.source === "published" ? preview.article.publishedAt : article?.published?.publishedAt;
+  return {
+    ...preview.article,
+    title: form.title,
+    category: form.category,
+    authorName: form.authorName,
+    coverImageAlt: form.coverImageAlt,
+    publishedAt: livePublishedAt || null,
+  };
+}
