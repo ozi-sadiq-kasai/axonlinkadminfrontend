@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { dashboardMetricLabels, isDashboardData } from "./dashboardData";
+import { dashboardMetricRows, isDashboardData } from "./dashboardData";
 import { getDashboard } from "../../authentication/authApi";
 import "./dashboard.css";
 import { canOpenScreen, visibleForRole } from "../../accessControl";
@@ -49,8 +49,34 @@ function EmptyState({ title, compact = false }) {
   );
 }
 
+const overviewRowClasses = ["overview-grid--totals", "overview-grid--operations"];
+
 function Overview({ items, role, onNavigate }) {
-  const labels = dashboardMetricLabels;
+  const renderMetric = (label) => {
+    const item = items.find((entry) => entry.label === label);
+    const target = metricScreens[label];
+    const content = (
+      <>
+        <span>{label}</span>
+        <div>
+          <strong className={item ? "" : "metric-card__empty"}>{item?.value ?? "—"}</strong>
+          {item?.change && (
+            <small className={`metric-change metric-change--${item.direction}`}>
+              {item.change}% {item.direction === "up" ? "↖" : "↘"}
+            </small>
+          )}
+        </div>
+      </>
+    );
+    if (target && canOpenScreen(role, target)) {
+      return (
+        <button type="button" className="metric-card metric-card--link" key={label} onClick={() => onNavigate?.(target)}>
+          {content}
+        </button>
+      );
+    }
+    return <article className="metric-card" key={label}>{content}</article>;
+  };
 
   return (
     <section className="dashboard-card overview-card">
@@ -58,32 +84,12 @@ function Overview({ items, role, onNavigate }) {
         <h2>Overview</h2>
         <button type="button">Today⌄</button>
       </div>
-      <div className="overview-grid">
-        {labels.map((label) => {
-          const item = items.find((entry) => entry.label === label);
-          const target = metricScreens[label];
-          const content = (
-            <>
-              <span>{label}</span>
-              <div>
-                <strong className={item ? "" : "metric-card__empty"}>{item?.value ?? "—"}</strong>
-                {item?.change && (
-                  <small className={`metric-change metric-change--${item.direction}`}>
-                    {item.change}% {item.direction === "up" ? "↖" : "↘"}
-                  </small>
-                )}
-              </div>
-            </>
-          );
-          if (target && canOpenScreen(role, target)) {
-            return (
-              <button type="button" className="metric-card metric-card--link" key={label} onClick={() => onNavigate?.(target)}>
-                {content}
-              </button>
-            );
-          }
-          return <article className="metric-card" key={label}>{content}</article>;
-        })}
+      <div className="overview-rows">
+        {dashboardMetricRows.map((row, index) => (
+          <div key={overviewRowClasses[index]} className={`overview-grid ${overviewRowClasses[index]}`}>
+            {row.map(renderMetric)}
+          </div>
+        ))}
       </div>
     </section>
   );
