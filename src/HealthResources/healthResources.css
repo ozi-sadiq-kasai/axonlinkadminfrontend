@@ -114,7 +114,7 @@ button.hr-timeline__item small { color: var(--hr-text); font-size: 13px; }
 /* Read-only article rendering (preview and history). Mirrors the patient app's structure, not its exact styling. */
 .hr-render { background: #fff; color: #2d2a3e; font-family: Inter, Arial, sans-serif; }
 /* Article banner: the same purple header as the patient app. Native-style flow layout, so it grows with its content. */
-.hr-banner { background: #5A51A6; color: #fff; border-radius: 20px; padding: 24px 22px; margin: 0 0 16px; display: grid; gap: 14px; box-sizing: border-box; max-width: 100%; min-width: 0; }
+.hr-banner { background: #3A3182; color: #fff; border-radius: 20px; padding: 24px 22px; margin: 0 0 16px; display: grid; gap: 14px; box-sizing: border-box; max-width: 100%; min-width: 0; }
 .hr-banner__logo { display: block; width: 150px; max-width: 50%; height: auto; }
 .hr-banner__category { margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(255, 255, 255, .86); font-weight: 600; overflow-wrap: anywhere; }
 .hr-banner__title { margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
