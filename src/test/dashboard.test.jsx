@@ -4,13 +4,13 @@ import { expect, it, vi, beforeEach } from "vitest";
 const {getDashboard}=vi.hoisted(()=>({getDashboard:vi.fn()}));
 vi.mock("../authentication/authApi",()=>({getDashboard}));
 import Dashboard from "../Dashboard/dashboard/Dashboard";
-const labels=["Total Patients","Appointment Today","Referrals Today","On-Going Consultation","Appointments Completed","Active Specialist","Active Facility","Total Facilities"];
+const labels=["Total Patients","Appointment Today","Referrals Today","On-Going Consultation","Appointments Completed","Total Specialists","Total Medical Officers","Total Allied Medical Officers","Total Facilities"];
 const payload={overview:labels.map(label=>({label,value:0})),appointmentTrend:[{label:"00:00",value:0}],referralTrend:[],attentionNeeded:[],recentActivities:[],topFacilities:[],topSpecialists:[]};
 beforeEach(()=>getDashboard.mockReset());
 it("shows loading before actual data and renders valid zeros and genuine empty sections",async()=>{
  let resolve;getDashboard.mockReturnValue(new Promise(done=>{resolve=done;}));render(<Dashboard currentAdmin={{id:"a",role:"SUPER_ADMIN"}}/>);
  expect(screen.getByRole("status")).toHaveTextContent("Loading dashboard");expect(screen.queryByText("No recent activities")).not.toBeInTheDocument();
- resolve(payload);await waitFor(()=>expect(screen.getAllByText("0")).toHaveLength(8));expect(screen.getByText("No recent activities")).toBeInTheDocument();
+ resolve(payload);await waitFor(()=>expect(screen.getAllByText("0")).toHaveLength(9));expect(screen.getByText("No recent activities")).toBeInTheDocument();
  expect(screen.getByRole("img",{name:"Appointment Trend data"}).querySelector("polyline").getAttribute("points")).not.toMatch(/NaN|Infinity/);
 });
 it("displays API failure distinctly and supports recovery",async()=>{
