@@ -652,3 +652,14 @@ describe('simplified editorial form and article banner', () => {
     expect(screen.getByTestId('hr-banner-title')).toHaveTextContent('Archived wording');
   });
 });
+
+describe('article banner layout', () => {
+  it('the banner is a rectangle with no rounded corners, and the article preview bleeds it to the preview edges', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const css = readFileSync(resolve(process.cwd(), 'src/HealthResources/healthResources.css'), 'utf8');
+    expect(css).toMatch(/\.hr-banner \{[^}]*border-radius: 0;/);
+    expect(css).toMatch(/\.hr-preview \.hr-banner \{ margin: 0 -12px 16px; max-width: calc\(100% \+ 24px\); \}/);
+    expect(css).toMatch(/\.hr-preview \{[^}]*padding: 12px;/);
+  });
+});
