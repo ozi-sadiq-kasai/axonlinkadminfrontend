@@ -1267,3 +1267,67 @@ input:focus-visible {
   font-weight: 400;
 }
 .dr-page .dr-toolbar { align-items: flex-end; }
+
+/* Patients profile tabs: the brand tint band and brand active state, as on Activities. */
+.pm-shell > main .pm-tabs {
+  padding: var(--ax-space-2);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-brand-tint);
+}
+.pm-shell > main .pm-tabs button {
+  min-height: var(--ax-control-h);
+  padding: 0 var(--ax-space-4);
+  border-radius: var(--ax-radius);
+  color: var(--ax-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pm-shell > main .pm-tabs button.active {
+  background: var(--ax-surface);
+  color: var(--ax-brand);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(20, 20, 40, .08);
+}
+
+/* Facility profile: the brand avatar, and the brand tint band for its staff tabs (as on other pages). */
+.fa-shell .fa-profile > i,
+.fa-content .fa-profile > i {
+  background: var(--ax-brand);
+}
+.fa-content .fa-tabs {
+  padding: var(--ax-space-2);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-brand-tint);
+}
+.fa-content .fa-tabs button {
+  min-height: var(--ax-control-h);
+  padding: 0 var(--ax-space-4);
+  border-radius: var(--ax-radius);
+  color: var(--ax-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fa-content .fa-tabs button.active {
+  background: var(--ax-surface);
+  color: var(--ax-brand);
+  box-shadow: 0 1px 2px rgba(20, 20, 40, .08);
+}
+
+/* Role & Access drawers: the primary action sits clear of the form it follows. */
+.ra-drawer-content > .ra-primary,
+.ra-drawer-content > .ra-access-preview + .ra-primary {
+  margin-top: var(--ax-space-4);
+}
+
+/* Narrow screens: the page header stays at the top while content scrolls beneath it, so the menu button
+   sits in the header band and never covers content. */
+@media (max-width: 900px) {
+  [class$="-shell"] > main > header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--ax-surface);
+  }
+}
