@@ -1,0 +1,281 @@
+/*
+ * Admin design system: shared tokens and the shared application shell.
+ *
+ * Every admin page renders its own shell (sidebar + main) with its own class prefix (sc-, sp-, op-, fa-, ...).
+ * This file gives all of them one sidebar, one logo treatment, one header, one focus style and one responsive
+ * behaviour, by matching the shared pattern: a "*-shell" root whose direct child is an <aside>.
+ * It is imported after the page stylesheets (see main.jsx), so at equal specificity these rules win.
+ * Presentation only: no page markup, navigation destinations, role checks or behaviour changes here.
+ */
+
+:root {
+  /* Brand */
+  --ax-brand: #52489c;
+  --ax-brand-strong: #3f3580;
+  --ax-brand-soft: #eeedf5;
+  --ax-brand-tint: #f6f5fb;
+
+  /* Surfaces and text */
+  --ax-canvas: #f6f6f8;
+  --ax-surface: #ffffff;
+  --ax-border: #e2e2ea;
+  --ax-text: #2b2b33;
+  --ax-text-muted: #5f5f6b;
+  --ax-text-subtle: #8a8a96;
+
+  /* Semantic */
+  --ax-success: #15803d;
+  --ax-success-soft: #e8f6ee;
+  --ax-warning: #b45309;
+  --ax-warning-soft: #fdf3e4;
+  --ax-error: #c62828;
+  --ax-error-soft: #fdecec;
+  --ax-info: #2563eb;
+  --ax-info-soft: #eaf1fe;
+
+  /* Typography */
+  --ax-font: Inter, Arial, sans-serif;
+  --ax-font-brand: Georgia, "Times New Roman", serif;
+  --ax-text-xs: 12px;
+  --ax-text-sm: 14px;
+  --ax-text-md: 15px;
+  --ax-text-lg: 20px;
+
+  /* Spacing scale */
+  --ax-space-1: 4px;
+  --ax-space-2: 8px;
+  --ax-space-3: 12px;
+  --ax-space-4: 16px;
+  --ax-space-5: 24px;
+  --ax-space-6: 32px;
+
+  /* Shape, elevation and control sizes */
+  --ax-radius-sm: 6px;
+  --ax-radius: 10px;
+  --ax-radius-lg: 14px;
+  --ax-radius-pill: 999px;
+  --ax-shadow-sm: 0 1px 2px rgba(20, 20, 40, 0.06);
+  --ax-control-h: 40px;
+  --ax-control-h-lg: 48px;
+  --ax-focus-ring: 0 0 0 3px rgba(82, 72, 156, 0.35);
+
+  /* Layout */
+  --ax-sidebar-w: 248px;
+  --ax-header-h: 64px;
+}
+
+/* ── Shell ─────────────────────────────────────────────────────────────── */
+
+[class$="-shell"] {
+  display: grid;
+  grid-template-columns: var(--ax-sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+  font-family: var(--ax-font);
+  color: var(--ax-text);
+  background: var(--ax-canvas);
+}
+
+/* The grid places the sidebar and content; older page sheets offset main with margin-left, which would double up. */
+[class$="-shell"] > main {
+  min-width: 0;
+  margin-left: 0 !important;
+}
+
+[class$="-shell"] > aside {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100vh;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--ax-space-5) var(--ax-space-4);
+  overflow-y: auto;
+  background: var(--ax-surface);
+  border-right: 1px solid var(--ax-border);
+}
+
+/* One logo treatment for every sidebar: fixed size, never wraps, never stretches. */
+/* Some page sheets style any <div> in the sidebar as a bordered flex column (for example facilities.css). The logo
+   must not inherit that, so these few properties are set with !important. */
+[class$="-shell"] > aside > [class$="-logo"],
+[class$="-shell"] > aside > .wordmark {
+  display: block !important;
+  flex: 0 0 auto;
+  flex-direction: row !important;
+  margin: 0 var(--ax-space-3) var(--ax-space-5) !important;
+  padding: 0 !important;
+  border-left: 0 !important;
+  color: var(--ax-brand);
+  font-family: var(--ax-font-brand);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: visible;
+  text-align: left;
+}
+
+[class$="-shell"] > aside > small {
+  display: block;
+  padding: var(--ax-space-4) var(--ax-space-3) var(--ax-space-2);
+  color: var(--ax-text-subtle);
+  font-size: var(--ax-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+/* Navigation items: one height, one icon/label gap, one set of states. */
+[class$="-shell"] > aside > button {
+  display: flex;
+  align-items: center;
+  gap: var(--ax-space-2);
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 var(--ax-space-3);
+  border: 0;
+  border-radius: var(--ax-radius);
+  background: transparent;
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-md);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+[class$="-shell"] > aside > button:hover {
+  background: var(--ax-brand-tint);
+  color: var(--ax-text);
+}
+
+[class$="-shell"] > aside > button.active,
+[class$="-shell"] > aside > button[aria-current="page"] {
+  background: var(--ax-brand-soft);
+  color: var(--ax-brand);
+  font-weight: 600;
+}
+
+[class$="-shell"] > aside > button:focus-visible {
+  outline: none;
+  box-shadow: var(--ax-focus-ring);
+}
+
+/* The signed-in admin card sits at the bottom of the sidebar on every page. */
+[class$="-shell"] > aside > [class$="-admin"] {
+  margin-top: auto;
+}
+
+/* Header: one height, one title size, search and identity aligned on the same row. */
+[class$="-shell"] > main > header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ax-space-4);
+  min-height: var(--ax-header-h);
+  height: auto;
+  margin: 0;
+  padding: var(--ax-space-3) var(--ax-space-5);
+  background: var(--ax-surface);
+  border-bottom: 1px solid var(--ax-border);
+}
+
+[class$="-shell"] > main > header h1 {
+  margin: 0 auto 0 0;
+  min-width: 0;
+  color: var(--ax-text);
+  font-size: var(--ax-text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* ── Focus, for every interactive control ─────────────────────────────── */
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="menuitem"]:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ax-brand);
+  outline-offset: 2px;
+}
+
+/* ── Narrow screens: the sidebar becomes a top navigation bar ───────────── */
+
+@media (max-width: 900px) {
+  [class$="-shell"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [class$="-shell"] > aside {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ax-space-2);
+    width: 100%;
+    height: auto;
+    padding: var(--ax-space-3) var(--ax-space-4);
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--ax-border);
+  }
+
+  [class$="-shell"] > aside > small {
+    display: none;
+  }
+
+  [class$="-shell"] > aside > [class$="-logo"],
+  [class$="-shell"] > aside > .wordmark {
+    margin: 0 var(--ax-space-3) 0 0;
+    font-size: 22px;
+  }
+
+  [class$="-shell"] > aside > button {
+    width: auto;
+    min-height: 38px;
+    padding: 0 var(--ax-space-3);
+  }
+
+  [class$="-shell"] > aside > [class$="-admin"] {
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  [class$="-shell"] > main > header {
+    padding: var(--ax-space-3) var(--ax-space-4);
+  }
+}
+
+@media (max-width: 480px) {
+  [class$="-shell"] > aside > button {
+    font-size: var(--ax-text-sm);
+  }
+}
+
+/* ── Shared controls inside page headers ───────────────────────────────── */
+
+/* Facilities: the search box uses the shared control height and the title row wraps instead of overlapping the card. */
+.fa-title {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ax-space-3);
+}
+
+.fa-title input {
+  height: var(--ax-control-h);
+  box-sizing: border-box;
+  padding: 0 var(--ax-space-4);
+  border-radius: var(--ax-radius-pill);
+}
