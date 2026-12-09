@@ -279,3 +279,109 @@ input:focus-visible {
   padding: 0 var(--ax-space-4);
   border-radius: var(--ax-radius-pill);
 }
+
+/* ── Shared form controls, buttons and tables in page content ─────────────
+ * Scope: page content only (not the header search), and never inside Health Resources, whose
+ * approved design uses its own hr-* classes. Pages with their own classed controls keep them.
+ */
+
+[class$="-shell"] > main :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="file"]))
+  :not(header *):not([class*="hr-"] *) {
+  box-sizing: border-box;
+}
+
+[class$="-shell"] > main :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="file"])):not([class*="hr-"]):not(header *):not([class*="hr-"] *) {
+  min-height: var(--ax-control-h);
+  padding: 0 var(--ax-space-3);
+  border: 1px solid var(--ax-border);
+  border-radius: 8px;
+  background: var(--ax-surface);
+  color: var(--ax-text);
+  font-family: var(--ax-font);
+  font-size: var(--ax-text-sm);
+  line-height: 1.4;
+}
+
+[class$="-shell"] > main :is(textarea):not([class*="hr-"]):not(header *):not([class*="hr-"] *) {
+  min-height: 96px;
+  padding: var(--ax-space-3);
+}
+
+/* Unclassed buttons: the standard secondary button. Classed buttons keep their page-specific design. */
+[class$="-shell"] > main button:not([class]):not(header *):not([class*="hr-"] *) {
+  min-height: 36px;
+  padding: 0 var(--ax-space-4);
+  border: 1px solid var(--ax-border);
+  border-radius: 8px;
+  background: var(--ax-surface);
+  color: var(--ax-text);
+  font-family: var(--ax-font);
+  font-size: var(--ax-text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+[class$="-shell"] > main button:not([class]):not(header *):not([class*="hr-"] *):hover:not(:disabled) {
+  background: var(--ax-brand-tint);
+  border-color: var(--ax-brand);
+  color: var(--ax-brand);
+}
+
+[class$="-shell"] > main button:not([class]):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Real tables: one header and row treatment. */
+[class$="-shell"] > main table:not([class*="hr-"]):not([class*="hr-"] *) {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--ax-text-sm);
+  color: var(--ax-text);
+}
+
+[class$="-shell"] > main table:not([class*="hr-"]) th {
+  padding: var(--ax-space-3) var(--ax-space-4);
+  background: var(--ax-brand-tint);
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--ax-border);
+}
+
+[class$="-shell"] > main table:not([class*="hr-"]) td {
+  padding: var(--ax-space-3) var(--ax-space-4);
+  border-bottom: 1px solid var(--ax-border);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+/* Long values in tables and cards wrap instead of forcing horizontal scroll. */
+[class$="-shell"] > main {
+  overflow-wrap: anywhere;
+}
+
+/* Title or heading rows that hold a search box: the box keeps the shared control height and the row wraps
+   rather than overlapping the content below (Specialists, Patients, Facilities). */
+[class$="-shell"] > main [class$="-title"]:has(> input),
+[class$="-shell"] > main [class$="-heading"]:has(> input) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ax-space-3);
+  margin-bottom: var(--ax-space-4);
+}
+
+[class$="-shell"] > main [class$="-title"] > input,
+[class$="-shell"] > main [class$="-heading"] > input {
+  height: var(--ax-control-h);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 var(--ax-space-4);
+  border-radius: var(--ax-radius-pill);
+}
