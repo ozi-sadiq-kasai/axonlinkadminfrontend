@@ -98,26 +98,31 @@
   border-right: 1px solid var(--ax-border);
 }
 
-/* One logo treatment for every sidebar: fixed size, never wraps, never stretches. */
-/* Some page sheets style any <div> in the sidebar as a bordered flex column (for example facilities.css). The logo
-   must not inherit that, so these few properties are set with !important. */
+/* One brand band for every sidebar: the official white Axonlink wordmark (739 x 160) on the brand purple, at its
+   original proportions. The wordmark text stays in the markup for screen readers and is hidden visually. */
 [class$="-shell"] > aside > [class$="-logo"],
-[class$="-shell"] > aside > .wordmark {
+[class$="-shell"] > aside > .wordmark,
+[class$="-shell"] > aside > div:first-child:not([class]) {
   display: block !important;
   flex: 0 0 auto;
   flex-direction: row !important;
-  margin: 0 var(--ax-space-3) var(--ax-space-5) !important;
+  box-sizing: border-box;
+  width: calc(100% + 32px);
+  height: 64px;
+  margin: -24px -16px var(--ax-space-5) !important;
   padding: 0 !important;
   border-left: 0 !important;
-  color: var(--ax-brand);
-  font-family: var(--ax-font-brand);
-  font-size: 26px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.2px;
+  background-color: var(--ax-brand);
+  background-image: url("./assets/axonlink-logo-white.png");
+  background-repeat: no-repeat;
+  background-position: 20px center;
+  background-size: 160px auto;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
   white-space: nowrap;
-  overflow: visible;
-  text-align: left;
+  overflow: hidden;
+  text-indent: -9999px;
 }
 
 [class$="-shell"] > aside > small {
@@ -211,56 +216,112 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-/* ── Narrow screens: the sidebar becomes a top navigation bar ───────────── */
+/* ── Narrow screens: the sidebar opens from a menu button (drawer), so the content keeps the full width ── */
+
+.ax-nav-toggle {
+  display: none;
+}
+
+.ax-nav-overlay {
+  display: none;
+}
 
 @media (max-width: 900px) {
+  .ax-nav-toggle {
+    position: fixed;
+    top: 10px;
+    left: 12px;
+    z-index: 80;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--ax-border);
+    border-radius: var(--ax-radius);
+    background: var(--ax-surface);
+    color: var(--ax-brand);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--ax-shadow-sm);
+  }
+
+  .ax-nav-toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--ax-focus-ring);
+  }
+
   [class$="-shell"] {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* The sidebar leaves the flow and slides in over the content. Closed, it is hidden from keyboard and screen readers. */
   [class$="-shell"] > aside {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--ax-space-2);
-    width: 100%;
-    height: auto;
-    padding: var(--ax-space-3) var(--ax-space-4);
-    overflow: visible;
-    border-right: 0;
-    border-bottom: 1px solid var(--ax-border);
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 70;
+    width: min(296px, 86vw);
+    height: 100vh;
+    padding: var(--ax-space-5) var(--ax-space-4);
+    overflow-y: auto;
+    border-right: 1px solid var(--ax-border);
+    box-shadow: 0 8px 24px rgba(20, 20, 40, 0.18);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 180ms ease, visibility 180ms ease;
+  }
+
+  html.ax-nav-open [class$="-shell"] > aside {
+    transform: none;
+    visibility: visible;
+  }
+
+  html.ax-nav-open {
+    overflow: hidden;
+  }
+
+  /* With the drawer open, the same button moves to the drawer's top-right corner, white on the brand band. */
+  html.ax-nav-open .ax-nav-toggle {
+    left: calc(min(296px, 86vw) - 52px);
+    border-color: rgba(255, 255, 255, 0.55);
+    background: transparent;
+    color: #ffffff;
+    box-shadow: none;
+  }
+
+  html.ax-nav-open .ax-nav-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: block;
+    background: rgba(20, 20, 40, 0.35);
+  }
+
+  /* Leave room for the menu button in the header. */
+  [class$="-shell"] > main > header {
+    padding-left: 64px;
   }
 
   [class$="-shell"] > aside > small {
-    display: none;
-  }
-
-  [class$="-shell"] > aside > [class$="-logo"],
-  [class$="-shell"] > aside > .wordmark {
-    margin: 0 var(--ax-space-3) 0 0;
-    font-size: 22px;
+    display: block;
   }
 
   [class$="-shell"] > aside > button {
-    width: auto;
-    min-height: 38px;
-    padding: 0 var(--ax-space-3);
+    width: 100%;
   }
 
   [class$="-shell"] > aside > [class$="-admin"] {
-    margin-top: 0;
-    margin-left: auto;
-  }
-
-  [class$="-shell"] > main > header {
-    padding: var(--ax-space-3) var(--ax-space-4);
+    margin-top: auto;
+    margin-left: 0;
   }
 }
 
-@media (max-width: 480px) {
-  [class$="-shell"] > aside > button {
-    font-size: var(--ax-text-sm);
+@media (prefers-reduced-motion: reduce) {
+  [class$="-shell"] > aside {
+    transition: none;
   }
 }
 
@@ -384,4 +445,293 @@ input:focus-visible {
   margin: 0;
   padding: 0 var(--ax-space-4);
   border-radius: var(--ax-radius-pill);
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────────
+ * Variants, applied to the existing page button classes so no markup changes. New code can use the
+ * .ax-btn--* classes directly. Health Resources buttons (hr-*) keep their approved design.
+ *   primary     solid brand: the main action of a section or form
+ *   secondary   white with a border: a neutral action
+ *   outline     brand outline: a lighter alternative action
+ *   danger      red outline: a destructive action
+ *   danger-solid solid red: a confirmed destructive action
+ *   icon        square, no border: close, delete and other icon-only controls
+ *   table       small pill: an action inside a table row
+ *   ghost       text-only: back navigation
+ */
+
+:root {
+  --ax-btn-h: 40px;
+  --ax-btn-h-sm: 32px;
+}
+
+[class$="-shell"] :is(
+  button.primary, button.ra-primary, button.pm-primary, button.access-primary, button.sc-save, button.update,
+  button.ax-btn--primary
+) {
+  background: var(--ax-brand);
+  border-color: var(--ax-brand);
+  color: #ffffff;
+}
+
+[class$="-shell"] :is(
+  button.primary, button.ra-primary, button.pm-primary, button.access-primary, button.sc-save, button.update,
+  button.ax-btn--primary
+):hover:not(:disabled) {
+  background: var(--ax-brand-strong);
+  border-color: var(--ax-brand-strong);
+}
+
+[class$="-shell"] :is(button.secondary, button.ax-btn--secondary) {
+  background: var(--ax-surface);
+  border-color: var(--ax-border);
+  color: var(--ax-text);
+}
+
+[class$="-shell"] :is(button.secondary, button.ax-btn--secondary):hover:not(:disabled) {
+  background: var(--ax-brand-tint);
+  border-color: var(--ax-brand);
+  color: var(--ax-brand);
+}
+
+[class$="-shell"] :is(button.outline, button.ax-btn--outline) {
+  background: transparent;
+  border-color: var(--ax-brand);
+  color: var(--ax-brand);
+}
+
+[class$="-shell"] :is(button.outline, button.ax-btn--outline):hover:not(:disabled) {
+  background: var(--ax-brand-soft);
+}
+
+[class$="-shell"] :is(button.danger, button.pm-danger, button.op-danger, button.reject, button.ax-btn--danger) {
+  background: transparent;
+  border-color: var(--ax-error);
+  color: var(--ax-error);
+}
+
+[class$="-shell"] :is(button.danger, button.pm-danger, button.op-danger, button.reject, button.ax-btn--danger):hover:not(:disabled) {
+  background: var(--ax-error-soft);
+}
+
+[class$="-shell"] :is(button.danger-solid, button.ax-btn--danger-solid) {
+  background: var(--ax-error);
+  border-color: var(--ax-error);
+  color: #ffffff;
+}
+
+[class$="-shell"] :is(button.danger-solid, button.ax-btn--danger-solid):hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+[class$="-shell"] :is(button.close, button.pm-close, button.op-close, button.ra-close, button.x, button.trash, button.ax-btn--icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ax-radius-pill);
+  background: transparent;
+  color: var(--ax-text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+[class$="-shell"] :is(button.close, button.pm-close, button.op-close, button.ra-close, button.x, button.trash, button.ax-btn--icon):hover:not(:disabled) {
+  background: var(--ax-brand-tint);
+  color: var(--ax-text);
+}
+
+[class$="-shell"] :is(button.ra-pill, button.pm-related, button.ax-btn--table),
+[class$="-shell"] .fa-row button {
+  min-height: var(--ax-btn-h-sm);
+  padding: 0 var(--ax-space-3);
+  border: 0;
+  border-radius: var(--ax-radius-pill);
+  background: var(--ax-brand-soft);
+  color: var(--ax-brand);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+[class$="-shell"] :is(button.ra-pill, button.pm-related, button.ax-btn--table, .fa-row button):hover:not(:disabled) {
+  background: var(--ax-brand-soft);
+  color: var(--ax-brand-strong);
+  text-decoration: underline;
+}
+
+[class$="-shell"] :is(button.back, button.pm-back, button.ra-back, button.fa-back, button.co-back, button.ax-btn--ghost) {
+  min-height: 36px;
+  padding: 0 var(--ax-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ax-brand);
+  font-size: var(--ax-text-sm);
+  font-weight: 600;
+}
+
+[class$="-shell"] :is(button.back, button.pm-back, button.ra-back, button.fa-back, button.co-back, button.ax-btn--ghost):hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+/* Shared button mechanics for every variant above. */
+[class$="-shell"] :is(
+  button.primary, button.ra-primary, button.pm-primary, button.access-primary, button.sc-save, button.update,
+  button.secondary, button.outline, button.danger, button.pm-danger, button.op-danger, button.reject, button.danger-solid,
+  button.ax-btn--primary, button.ax-btn--secondary, button.ax-btn--outline, button.ax-btn--danger, button.ax-btn--danger-solid
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ax-space-2);
+  min-height: var(--ax-btn-h);
+  padding: 0 var(--ax-space-4);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: var(--ax-font);
+  font-size: var(--ax-text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+[class$="-shell"] :is(button.primary, button.secondary, button.outline, button.danger, button.danger-solid):disabled,
+[class$="-shell"] :is(button[class]):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Cards and statistics ──────────────────────────────────────────────────
+ * Every page card: one surface, border, radius, shadow and padding. Cards that already have their own
+ * padding are normalised here so spacing is the same across pages.
+ */
+
+[class$="-shell"] > main :is([class$="-card"], .metric-card, .dashboard-card):not([class*="hr-"]) {
+  background: var(--ax-surface);
+  border: 1px solid var(--ax-border);
+  border-radius: 12px;
+  box-shadow: var(--ax-shadow-sm);
+  padding: var(--ax-space-5);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+[class$="-shell"] > main :is([class$="-card"], .metric-card, .dashboard-card):not([class*="hr-"]) > h2,
+[class$="-shell"] > main :is([class$="-card"], .metric-card, .dashboard-card):not([class*="hr-"]) > h3 {
+  margin: 0 0 var(--ax-space-4);
+  color: var(--ax-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Statistic values: the brand colour and one size, wherever a stat sits. */
+[class$="-shell"] > main :is(.metric-card, [class$="-stat"], [class$="-stats"] b, [class$="-metric"] b):not([class*="hr-"]) b {
+  color: var(--ax-brand);
+}
+
+/* ── Status badges ─────────────────────────────────────────────────────────
+ * The existing status colour mapping, unchanged in meaning: success, warning and error groups. Other values
+ * get the neutral badge. Shape, height and type are now shared.
+ */
+
+[class$="-shell"] > main :is(.status, .state) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: var(--ax-radius-pill);
+  background: #f1f1f5;
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-xs);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[class$="-shell"] > main :is(.status.ACTIVE, .status.COMPLETED, .status.CONFIRMED, .status.ACCEPTED,
+  .state.ACTIVE, .state.COMPLETED) {
+  background: var(--ax-success-soft);
+  color: var(--ax-success);
+}
+
+[class$="-shell"] > main :is(.status.PENDING, .status.WAITING, .status.SENT,
+  .state.pending, .state.PENDING, .state.CONFIRMED) {
+  background: var(--ax-warning-soft);
+  color: var(--ax-warning);
+}
+
+[class$="-shell"] > main :is(.status.SUSPENDED, .status.CANCELLED, .status.DECLINED, .status.NO_SHOW,
+  .status.REJECTED, .status.DENIED, .status.REVOKED, .status.EXPIRED,
+  .state.SUSPENDED, .state.CANCELLED, .state.NO_SHOW) {
+  background: var(--ax-error-soft);
+  color: var(--ax-error);
+}
+
+/* ── Signed-in admin card (bottom of every sidebar) ───────────────────────── */
+/* AccountMenu always renders the .account-menu root, so this reaches pages that pass no class name (Reports). */
+[class$="-shell"] > aside > .account-menu {
+  margin-top: auto;
+  padding: var(--ax-space-3);
+  border: 1px solid var(--ax-border);
+  border-radius: 12px;
+  background: var(--ax-brand-tint);
+  color: var(--ax-text);
+  font-family: var(--ax-font);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+[class$="-shell"] > aside > .account-menu .account-menu__trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--ax-space-3);
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+[class$="-shell"] > aside > .account-menu .account-menu__trigger > i {
+  display: grid;
+  flex: 0 0 36px;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ax-brand);
+  color: #ffffff;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+[class$="-shell"] > aside > .account-menu .account-menu__trigger > span,
+[class$="-shell"] > aside > .account-menu .account-menu__trigger > b {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ax-text);
+  font-size: var(--ax-text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+[class$="-shell"] > aside > .account-menu .account-menu__trigger small {
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-xs);
+  font-weight: 400;
 }
