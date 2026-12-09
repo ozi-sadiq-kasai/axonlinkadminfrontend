@@ -735,3 +735,599 @@ input:focus-visible {
   font-size: var(--ax-text-xs);
   font-weight: 400;
 }
+
+/* ── Facilities ───────────────────────────────────────────────────────────
+ * Stats tiles, the facilities grid table, status badges and avatars follow the shared standards.
+ */
+
+/* Stats: five tiles across when there is room, instead of four plus one orphan. */
+[class$="-shell"] > main .fa-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: var(--ax-space-3);
+}
+
+[class$="-shell"] > main .fa-metrics span {
+  min-height: 84px;
+  padding: var(--ax-space-3) var(--ax-space-4);
+  border: 1px solid var(--ax-border);
+  border-radius: 10px;
+  background: var(--ax-surface);
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-sm);
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+[class$="-shell"] > main .fa-metrics b {
+  margin-top: var(--ax-space-2);
+  color: var(--ax-brand);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Grid table: header and rows share one treatment; every cell is vertically centred. */
+[class$="-shell"] > main .fa-table {
+  border: 1px solid var(--ax-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ax-surface);
+}
+
+[class$="-shell"] > main .fa-table > b {
+  padding: var(--ax-space-3) var(--ax-space-4);
+  background: var(--ax-brand-tint);
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+[class$="-shell"] > main .fa-row > * {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--ax-space-3) var(--ax-space-4);
+  border-top: 1px solid var(--ax-border);
+  color: var(--ax-text);
+  font-size: var(--ax-text-sm);
+  overflow-wrap: anywhere;
+}
+
+[class$="-shell"] > main .fa-row > button {
+  align-self: center;
+  justify-self: start;
+  margin: var(--ax-space-3) var(--ax-space-4);
+  padding: 0 var(--ax-space-3);
+  min-height: var(--ax-btn-h-sm);
+  height: auto;
+  white-space: nowrap;
+}
+
+[class$="-shell"] > main .fa-row > button {
+  border-top: 0;
+}
+
+[class$="-shell"] > main .fa-row > *:last-child {
+  border-top: 1px solid var(--ax-border);
+}
+
+[class$="-shell"] > main .fa-row small {
+  margin-top: 2px;
+  color: var(--ax-text-subtle);
+  font-size: var(--ax-text-xs);
+}
+
+[class$="-shell"] > main .fa-table i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: var(--ax-space-2);
+  border-radius: 50%;
+  background: var(--ax-brand);
+  color: #ffffff;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* Facility status: the same badge as every other status, with the existing colour meaning kept. */
+[class$="-shell"] > main .fa-row > em {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  align-self: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: var(--ax-radius-pill);
+  background: #f1f1f5;
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-xs);
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+[class$="-shell"] > main .fa-row > em.ACTIVE,
+[class$="-shell"] > main .fa-row > em.VERIFIED,
+[class$="-shell"] > main .fa-row > em.COMPLETED {
+  background: var(--ax-success-soft);
+  color: var(--ax-success);
+}
+
+[class$="-shell"] > main .fa-row > em.PENDING {
+  background: var(--ax-warning-soft);
+  color: var(--ax-warning);
+}
+
+[class$="-shell"] > main .fa-row > em.SUSPENDED,
+[class$="-shell"] > main .fa-row > em.REJECTED,
+[class$="-shell"] > main .fa-row > em.CANCELLED {
+  background: var(--ax-error-soft);
+  color: var(--ax-error);
+}
+
+/* Narrow screens: the grid table scrolls inside its own card instead of pushing the page sideways. */
+@media (max-width: 900px) {
+  [class$="-shell"] > main .fa-table {
+    overflow-x: auto;
+  }
+
+  /* The card and table may not grow past the page: the table scrolls inside them. */
+  [class$="-shell"] > main .fa-content > section,
+  [class$="-shell"] > main .fa-table {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Fixed column widths at narrow sizes, so the table scrolls inside its card instead of squeezing its labels. */
+  [class$="-shell"] > main .fa-table.facilities {
+    grid-template-columns: 220px 130px 120px 130px 120px 120px 130px;
+  }
+}
+
+/* ── Role & Access ────────────────────────────────────────────────────────
+ * Role, admin and permission grids share the grid-table standard used on Facilities. Permissions, roles and
+ * the actions that change them are untouched.
+ */
+
+[class$="-shell"] > main .ra-table {
+  border: 1px solid var(--ax-border);
+  border-radius: 10px;
+  background: var(--ax-surface);
+  min-width: 0;
+  max-width: 100%;
+}
+
+[class$="-shell"] > main .ra-table > b {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--ax-space-4);
+  box-sizing: border-box;
+  background: var(--ax-brand-tint);
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--ax-border);
+}
+
+[class$="-shell"] > main .ra-table.permission > b:not(:first-child) {
+  justify-content: center;
+  text-align: center;
+}
+
+[class$="-shell"] > main .ra-table > span {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: var(--ax-space-3) var(--ax-space-4);
+  box-sizing: border-box;
+  border-top: 1px solid var(--ax-border);
+  color: var(--ax-text);
+  font-size: var(--ax-text-sm);
+  overflow-wrap: anywhere;
+}
+
+[class$="-shell"] > main .ra-table .check,
+[class$="-shell"] > main .ra-table .cross {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+[class$="-shell"] > main .ra-table .check {
+  color: var(--ax-success);
+}
+
+[class$="-shell"] > main .ra-table .cross {
+  color: var(--ax-error);
+}
+
+/* Narrow screens: the wide grids scroll inside their card rather than squeezing their columns. */
+@media (max-width: 900px) {
+  [class$="-shell"] > main .ra-table.five,
+  [class$="-shell"] > main .ra-table.permission {
+    overflow-x: auto;
+    min-width: 0;
+  }
+
+  [class$="-shell"] > main .ra-table.five > *,
+  [class$="-shell"] > main .ra-table.permission > * {
+    min-width: 0;
+  }
+
+  [class$="-shell"] > main .ra-table.five {
+    grid-template-columns: 200px 120px 160px 130px 110px;
+  }
+
+  [class$="-shell"] > main .ra-table.permission {
+    grid-template-columns: 160px repeat(var(--role-count), 150px);
+  }
+}
+
+/* ── Dashboard ─────────────────────────────────────────────────────────────
+   Scoped to the dashboard shell: its own sheet sets compact 9px padding and small type. */
+
+/* Section headings: title and filter sit on one centred row, with the same gap on every card. */
+.dashboard-shell .section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ax-space-3);
+  min-height: var(--ax-control-h);
+  margin-bottom: var(--ax-space-3);
+}
+.dashboard-shell .section-heading h2 {
+  margin: 0;
+  color: var(--ax-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Filter buttons (Today, Last 7 Days, View All): one control height, the chevron inline with the label. */
+.dashboard-shell .section-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: var(--ax-btn-h-sm);
+  padding: 0 var(--ax-space-3);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-surface);
+  color: var(--ax-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dashboard-shell .section-heading button:hover {
+  border-color: var(--ax-brand);
+  color: var(--ax-brand);
+}
+.dashboard-shell .section-heading button:focus-visible {
+  outline: none;
+  box-shadow: var(--ax-focus-ring);
+}
+
+/* Cards: the shared surface, border and radius, with room inside. */
+.dashboard-shell .dashboard-card {
+  padding: var(--ax-space-5);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-lg);
+  background: var(--ax-surface);
+  box-shadow: 0 1px 2px rgba(20, 20, 40, .04);
+}
+.dashboard-shell .dashboard-content {
+  gap: var(--ax-space-5);
+  padding: var(--ax-space-5);
+}
+.dashboard-shell .dashboard-grid {
+  gap: var(--ax-space-5);
+}
+
+/* Overview tiles: equal padding and label size; the value keeps the brand colour. */
+.dashboard-shell .overview-rows { gap: var(--ax-space-3); }
+.dashboard-shell .overview-grid { gap: var(--ax-space-3); }
+.dashboard-shell .metric-card {
+  min-height: 84px;
+  padding: var(--ax-space-3) var(--ax-space-4);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-surface);
+}
+.dashboard-shell .metric-card > span {
+  min-height: 2.6em;
+  color: var(--ax-text-muted);
+  font-size: 13px;
+}
+.dashboard-shell .metric-card strong {
+  margin-top: var(--ax-space-2);
+  color: var(--ax-brand);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Charts keep their height; the card has no stray extra room below the axis labels. */
+.dashboard-shell .chart-card { min-height: 0; }
+.dashboard-shell .chart { margin-top: var(--ax-space-3); }
+.dashboard-shell .chart__labels { color: var(--ax-text-subtle); font-size: 11px; }
+
+@media (max-width: 1000px) {
+  .dashboard-shell .overview-grid--totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dashboard-shell .overview-grid--operations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .dashboard-shell .overview-grid--totals,
+  .dashboard-shell .overview-grid--operations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-shell .overview-grid--totals > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .dashboard-shell .dashboard-content { padding: var(--ax-space-3); }
+  .dashboard-shell .dashboard-card { padding: var(--ax-space-4); }
+}
+
+/* ── Patients ──────────────────────────────────────────────────────────────
+   The status class sits on table cells here, so the cell keeps its grid treatment and only the text takes
+   the status colour. */
+
+/* Header search: the icon and placeholder have their own gap, and the field keeps the shared control height. */
+.pm-shell > main > header label {
+  align-items: center;
+  width: 260px;
+  gap: var(--ax-space-2);
+  min-height: var(--ax-control-h);
+  padding: 0 var(--ax-space-4);
+  box-sizing: border-box;
+  border-radius: var(--ax-radius-pill);
+}
+
+/* Table cells: one vertical rhythm, text starts at the left edge, and the person column stays left aligned. */
+.pm-shell > main .pm-table {
+  border-color: var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-surface);
+}
+.pm-shell > main .pm-table > b {
+  padding: var(--ax-space-3) var(--ax-space-4);
+  background: var(--ax-brand-tint);
+  color: var(--ax-text-muted);
+  font-size: var(--ax-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.pm-shell > main .pm-table > span {
+  min-height: 56px;
+  padding: var(--ax-space-3) var(--ax-space-4);
+  border-top: 1px solid var(--ax-border);
+  color: var(--ax-text);
+  font-size: 13px;
+  align-items: flex-start;
+  justify-content: center;
+}
+.pm-shell > main .pm-table > .pm-person {
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ax-space-3);
+}
+
+/* Status cells: the colour belongs to the text; the cell keeps its table shape instead of becoming a pill. */
+.pm-shell > main .pm-table > span.status {
+  background: transparent;
+  border-radius: 0;
+  padding: var(--ax-space-3) var(--ax-space-4);
+  min-height: 56px;
+  font-size: var(--ax-text-xs);
+  font-weight: 700;
+  letter-spacing: .02em;
+  justify-content: center;
+}
+
+/* Row actions: one line, pill button at the shared small height. */
+.pm-shell > main .pm-table > span > button {
+  min-height: var(--ax-btn-h-sm);
+  padding: 0 var(--ax-space-3);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .pm-shell > main .pm-content > section { min-width: 0; max-width: 100%; }
+  .pm-shell > main .pm-table { overflow-x: auto; }
+  .pm-shell > main .pm-table.patients { grid-template-columns: 210px 230px 130px 130px 130px; }
+}
+
+/* ── Page round-up: header search, search rows, and the remaining admin pages ─────────────
+   Each rule names its page, so nothing here changes another screen. */
+
+/* Header search: wide enough for its placeholder on every shell. */
+[class$="-shell"] > main > header :is(label, .dashboard-search):has(input[type="search"], input:not([type])) {
+  width: clamp(240px, 18vw, 280px);
+  box-sizing: border-box;
+}
+
+/* Search boxes that sit beside a heading keep a readable width instead of clipping their placeholder. */
+[class$="-title"]:has(> input) > input,
+[class$="-heading"]:has(> input) > input {
+  min-width: 220px;
+}
+
+/* Specialists, Medical Officers, Allied Medical Officers: the classification action is a button, not a bar. */
+.sp-shell > main > .sp-content > button:not([class]) {
+  align-self: flex-start;
+  width: auto;
+}
+
+/* Referrals: six overview tiles fill one row instead of leaving an orphan. */
+@media (min-width: 1200px) {
+  [class$="-shell"] > main .op-metrics:has(> :nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* Communication: eleven overview tiles: six to a row when wide, four in the middle, two on narrow screens. */
+[class$="-shell"] > main .co-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ax-space-3);
+}
+@media (min-width: 1200px) {
+  [class$="-shell"] > main .co-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  [class$="-shell"] > main .co-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* System Control: the floating Save button never covers the last setting. */
+.sc-shell > main { padding-bottom: 96px; }
+
+/* Activities tabs: brand tint band and brand active state, in the same control height as the other tabs. */
+[class$="-shell"] > main .op-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ax-space-2);
+  padding: var(--ax-space-2);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-brand-tint);
+}
+[class$="-shell"] > main .op-tabs > button {
+  min-height: var(--ax-control-h);
+  padding: 0 var(--ax-space-4);
+  border: 0;
+  border-radius: var(--ax-radius);
+  background: transparent;
+  color: var(--ax-text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[class$="-shell"] > main .op-tabs > button.active,
+[class$="-shell"] > main .op-tabs > button[aria-selected="true"] {
+  background: var(--ax-surface);
+  color: var(--ax-brand);
+  box-shadow: 0 1px 2px rgba(20, 20, 40, .08);
+}
+
+/* Reports: the four insight tiles fill the card width. */
+.rp-shell .rp-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+/* Profile: the avatar is the brand circle with initials, and the side navigation matches the admin text size. */
+.pf-shell .pf-head > .avatar,
+.pf-content .pf-head > .avatar {
+  display: grid;
+  width: 88px;
+  height: 88px;
+  flex: 0 0 88px;
+  place-items: center;
+  border-radius: var(--ax-radius-lg);
+  background: var(--ax-brand);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 600;
+}
+.pf-content .pf-tabs button {
+  font-size: 15px;
+  font-weight: 500;
+  padding: 14px;
+}
+.pf-content .pf-tabs button.active { font-weight: 600; }
+
+/* Deletion Requests: a standalone page. Its account trigger is a compact chip, and its select matches the form controls. */
+.dr-page .dr-account > button {
+  background: var(--ax-surface);
+  color: var(--ax-text);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-pill);
+  padding: 8px 14px;
+  width: auto;
+}
+.dr-page select {
+  min-height: var(--ax-control-h);
+  padding: 0 var(--ax-space-3);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-surface);
+  color: var(--ax-text);
+  font-size: 14px;
+  font-weight: 400;
+}
+.dr-page .dr-toolbar { align-items: flex-end; }
+
+/* Patients profile tabs: the brand tint band and brand active state, as on Activities. */
+.pm-shell > main .pm-tabs {
+  padding: var(--ax-space-2);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-brand-tint);
+}
+.pm-shell > main .pm-tabs button {
+  min-height: var(--ax-control-h);
+  padding: 0 var(--ax-space-4);
+  border-radius: var(--ax-radius);
+  color: var(--ax-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pm-shell > main .pm-tabs button.active {
+  background: var(--ax-surface);
+  color: var(--ax-brand);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(20, 20, 40, .08);
+}
+
+/* Facility profile: the brand avatar, and the brand tint band for its staff tabs (as on other pages). */
+.fa-shell .fa-profile > i,
+.fa-content .fa-profile > i {
+  background: var(--ax-brand);
+}
+.fa-content .fa-tabs {
+  padding: var(--ax-space-2);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius);
+  background: var(--ax-brand-tint);
+}
+.fa-content .fa-tabs button {
+  min-height: var(--ax-control-h);
+  padding: 0 var(--ax-space-4);
+  border-radius: var(--ax-radius);
+  color: var(--ax-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fa-content .fa-tabs button.active {
+  background: var(--ax-surface);
+  color: var(--ax-brand);
+  box-shadow: 0 1px 2px rgba(20, 20, 40, .08);
+}
+
+/* Role & Access drawers: the primary action sits clear of the form it follows. */
+.ra-drawer-content > .ra-primary,
+.ra-drawer-content > .ra-access-preview + .ra-primary {
+  margin-top: var(--ax-space-4);
+}
+
+/* Narrow screens: the page header stays at the top while content scrolls beneath it, so the menu button
+   sits in the header band and never covers content. */
+@media (max-width: 900px) {
+  [class$="-shell"] > main > header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--ax-surface);
+  }
+}
