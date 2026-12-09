@@ -1,3 +1,4 @@
+import ArticleRenderer from '../HealthResources/ArticleRenderer';
 import React, { StrictMode } from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -189,7 +190,6 @@ describe('content type: Write Article or Publish PDF', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New article' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Publish PDF' }));
     fireEvent.change(screen.getByRole('textbox', { name: /^Title/ }), { target: { value: 'Walking guide' } });
-    fireEvent.change(screen.getByRole('textbox', { name: /Summary/ }), { target: { value: 'Start small.' } });
     fireEvent.change(screen.getByRole('textbox', { name: /Author name/ }), { target: { value: 'Dr Example' } });
     fireEvent.change(screen.getByRole('textbox', { name: /^Category/ }), { target: { value: 'Activity' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create article' }));
@@ -229,7 +229,6 @@ describe('creation', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New article' }));
     fireEvent.change(screen.getByRole('textbox', { name: /^Title/ }), { target: { value: 'Walking basics' } });
     expect(screen.getByRole('textbox', { name: /Web address/ })).toHaveValue('walking-basics');
-    fireEvent.change(screen.getByRole('textbox', { name: /Summary/ }), { target: { value: 'Start small.' } });
     fireEvent.change(screen.getByRole('textbox', { name: /Author name/ }), { target: { value: 'Dr Example' } });
     fireEvent.change(screen.getByRole('textbox', { name: /^Category/ }), { target: { value: 'Activity' } });
     fireEvent.change(screen.getByRole('combobox', { name: /Add content/ }), { target: { value: 'heading' } });
@@ -547,5 +546,109 @@ describe('loading, errors and media', () => {
     expect(screen.queryByRole('button', { name: 'Upload video' })).not.toBeInTheDocument();
     expect(screen.getAllByText(/Media uploads are not enabled in this environment/).length).toBeGreaterThan(0);
     expect(api.createHealthResource).not.toHaveBeenCalled();
+  });
+});
+
+describe('simplified editorial form and article banner', () => {
+  it('the editor has no Summary or Author credentials field, label, counter or requirement', async () => {
+    await openArticle('SUPER_ADMIN');
+    expect(screen.queryByRole('textbox', { name: /Summary/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Summary \(shown/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /Author credentials/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Author credentials')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Write an introduction/)).not.toBeInTheDocument();
+    // Retained fields stay in place.
+    expect(screen.getByRole('textbox', { name: /^Title/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Author name/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^Category/ })).toBeInTheDocument();
+  });
+
+  it('saving a draft without a summary or credentials sends them as null, and the article stays saveable', async () => {
+    api.getHealthResource.mockResolvedValue(readyArticle({ draft: draftRow({ introduction: '', authorCredentials: '', coverMediaId: COVER }) }));
+    await openArticle('SUPER_ADMIN');
+    fireEvent.change(titleInput(), { target: { value: 'Walking basics today' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(api.saveHealthResourceDraft).toHaveBeenCalledTimes(1));
+    const [articleId, body] = api.saveHealthResourceDraft.mock.calls[0];
+    expect(articleId).toBe(ART);
+    expect(body).toMatchObject({ title: 'Walking basics today', introduction: null, authorCredentials: null, authorName: 'Dr Example' });
+  });
+
+  it('editing a previously published article keeps its historical summary and credentials in the save', async () => {
+    api.getHealthResource.mockResolvedValue(liveArticle());
+    api.getHealthResource.mockResolvedValueOnce(article({
+      status: 'PUBLISHED', firstPublishedAt: '2026-11-01T10:00:00Z',
+      published: draftRow({ versionNumber: 1, state: 'PUBLISHED', coverMediaId: COVER, publishedAt: '2026-11-01T10:00:00Z', introduction: 'Historical summary.', authorCredentials: 'MBBS' }),
+      draft: null,
+    }));
+    renderFor('SUPER_ADMIN');
+    fireEvent.click(await screen.findByRole('button', { name: /^(Edit|View) Walking basics$/ }));
+    await screen.findByRole('heading', { level: 2, name: /Walking basics/ });
+    fireEvent.change(titleInput(), { target: { value: 'Walking basics (update)' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(api.saveHealthResourceDraft).toHaveBeenCalledTimes(1));
+    expect(api.saveHealthResourceDraft.mock.calls[0][1]).toMatchObject({ introduction: 'Historical summary.', authorCredentials: 'MBBS' });
+  });
+
+  it('the preview shows the logo, uppercase category, title, author and an explicit unpublished date for a draft', async () => {
+    api.previewHealthResource.mockResolvedValueOnce({ articleId: ART, source: 'draft', version: 3, article: draftRow({ coverMediaId: COVER, publishedAt: null }), mediaUrls: { [COVER]: 'https://cdn.test/cover.jpg' } });
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    const preview = await screen.findByRole('article', { name: 'Article preview' });
+    const banner = within(preview).getByTestId('hr-banner');
+    expect(within(banner).getByRole('img', { name: 'Axonlink' })).toBeInTheDocument();
+    expect(within(banner).getByTestId('hr-banner-category')).toHaveTextContent('ACTIVITY');
+    expect(within(banner).getByRole('heading', { level: 2, name: 'Walking basics' })).toBeInTheDocument();
+    expect(within(banner).getByTestId('hr-banner-author')).toHaveTextContent('Dr Example');
+    expect(within(banner).getByTestId('hr-banner-date')).toHaveTextContent('Not yet published');
+    expect(within(preview).queryByText('Axonlink · Health Resources')).not.toBeInTheDocument();
+    expect(within(preview).getAllByText(/Not yet published/)).toHaveLength(1);
+    // The banner comes before the cover in the preview.
+    const cover = preview.querySelector('img.hr-render__cover');
+    expect(banner.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the preview shows the live publication date when the article is live, and the title follows edits without reopening', async () => {
+    api.getHealthResource.mockResolvedValue(liveArticle());
+    api.previewHealthResource.mockResolvedValueOnce({ articleId: ART, source: 'draft', version: 2, article: draftRow({ versionNumber: 2, coverMediaId: COVER, publishedAt: null }), mediaUrls: {} });
+    renderFor('SUPER_ADMIN');
+    fireEvent.click(await screen.findByRole('button', { name: /^(Edit|View) Walking basics$/ }));
+    await screen.findByRole('heading', { level: 2, name: /Walking basics/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    const preview = await screen.findByRole('article', { name: 'Article preview' });
+    expect(within(preview).getByTestId('hr-banner-date')).toHaveTextContent('November 1, 2026');
+    fireEvent.change(titleInput(), { target: { value: 'Retitled while previewing' } });
+    expect(within(preview).getByTestId('hr-banner-title')).toHaveTextContent('Retitled while previewing');
+  });
+
+  it('a long title and a long author name stay inside the banner with their full text', async () => {
+    const longTitle = 'Understanding the long-term management of blood pressure in adults living with several coexisting conditions across a changing climate';
+    const longAuthor = 'Professor Ngozi Adeyemi-Okonkwo of the National Department of Preventive and Community Health Services';
+    api.previewHealthResource.mockResolvedValueOnce({ articleId: ART, source: 'draft', version: 3, article: draftRow({ coverMediaId: null }), mediaUrls: {} });
+    await openArticle('SUPER_ADMIN');
+    // The banner follows the editor's metadata, so the long values are entered in the form itself.
+    fireEvent.change(titleInput(), { target: { value: longTitle } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Author name/ }), { target: { value: longAuthor } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    const preview = await screen.findByRole('article', { name: 'Article preview' });
+    expect(within(preview).getByTestId('hr-banner-title')).toHaveTextContent(longTitle);
+    expect(within(preview).getByTestId('hr-banner-author')).toHaveTextContent(longAuthor);
+  });
+
+  it('an article with no summary and no author credentials still previews with its banner and body', async () => {
+    api.previewHealthResource.mockResolvedValueOnce({ articleId: ART, source: 'draft', version: 3, article: draftRow({ introduction: '', authorCredentials: '', coverMediaId: null }), mediaUrls: {} });
+    await openArticle('SUPER_ADMIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Open preview' }));
+    const preview = await screen.findByRole('article', { name: 'Article preview' });
+    expect(within(preview).getByTestId('hr-banner-title')).toHaveTextContent('Walking basics');
+    expect(within(preview).getByText('Walk daily.')).toBeInTheDocument();
+    expect(preview.querySelector('.hr-render__intro')).toBeNull();
+  });
+
+  it('historical snapshots show the content without inventing a publication date', () => {
+    const snapshot = draftRow({ publishedAt: undefined, title: 'Archived wording' });
+    const { container } = render(<ArticleRenderer article={snapshot} label="Historical content (read only)" dateLabel={null} />);
+    expect(container.querySelector('[data-testid="hr-banner-date"]')).toBeNull();
+    expect(screen.getByTestId('hr-banner-title')).toHaveTextContent('Archived wording');
   });
 });

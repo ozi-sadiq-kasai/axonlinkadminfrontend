@@ -1,4 +1,5 @@
-import { RUN_STYLES, styleKeyOf, formatCalendarDate } from "./healthResourceModel";
+import { RUN_STYLES, styleKeyOf, articleBannerContent, formatBannerDate, UNPUBLISHED_DATE_LABEL } from "./healthResourceModel";
+import axonlinkLogo from "../assets/axonlink-logo-white.png";
 
 // Renders an article the way the patient app presents it. Used for preview and for read-only history.
 // Media is shown from mediaUrls, the admin-only read URLs returned with a preview. Where a URL is not available
@@ -69,20 +70,29 @@ function Block({ block, mediaUrls }) {
   return <div className="hr-render__placeholder">This content block is kept unchanged and is not shown by this preview.</div>;
 }
 
-export default function ArticleRenderer({ article, label, mediaUrls = {} }) {
+// dateLabel: null hides the date (history snapshots do not record a publication date); undefined shows the article's
+// own publication date, or the unpublished state when it has none.
+export default function ArticleRenderer({ article, label, mediaUrls = {}, dateLabel }) {
   const blocks = article?.content?.blocks || [];
   const coverUrl = article?.coverMediaId ? mediaUrls[article.coverMediaId] : null;
   const videoUrl = article?.videoMediaId ? mediaUrls[article.videoMediaId] : null;
   const thumbnailUrl = article?.videoThumbnailMediaId ? mediaUrls[article.videoThumbnailMediaId] : null;
   const pdfUrl = article?.documentMediaId ? mediaUrls[article.documentMediaId] : null;
+  const banner = articleBannerContent(article);
+  const shownDate = dateLabel === undefined ? (formatBannerDate(article?.publishedAt) || UNPUBLISHED_DATE_LABEL) : dateLabel;
   return (
     <article className="hr-render" aria-label={label || "Article preview"}>
-      <p className="hr-render__brand">Axonlink · Health Resources</p>
-      <h2 className="hr-render__title">{article?.title || "Untitled article"}</h2>
-      <p className="hr-render__meta">
-        {article?.publishedAt ? formatCalendarDate(article.publishedAt) : "Not yet published"}
-        {article?.authorName ? ` · ${article.authorName}` : ""}
-      </p>
+      <header className="hr-banner" data-testid="hr-banner">
+        <img className="hr-banner__logo" src={axonlinkLogo} alt="Axonlink" />
+        {banner.category ? <p className="hr-banner__category" data-testid="hr-banner-category">{banner.category}</p> : null}
+        <h2 className="hr-banner__title" data-testid="hr-banner-title">{banner.title || "Untitled article"}</h2>
+        {shownDate || banner.author ? (
+          <div className="hr-banner__meta">
+            {shownDate ? <span className="hr-banner__date" data-testid="hr-banner-date">{shownDate}</span> : null}
+            {banner.author ? <span className="hr-banner__author" data-testid="hr-banner-author">{banner.author}</span> : null}
+          </div>
+        ) : null}
+      </header>
       {article?.coverMediaId ? (
         coverUrl ? (
           <img className="hr-render__cover" src={coverUrl} alt={article.coverImageAlt || ""} />

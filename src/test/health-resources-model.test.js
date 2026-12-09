@@ -1,3 +1,4 @@
+import { articleBannerContent, formatBannerDate, livePreviewArticle, UNPUBLISHED_DATE_LABEL } from '../HealthResources/healthResourceModel';
 import { describe, expect, it } from 'vitest';
 import {
   ADMIN_REQUEST_LIMIT_BYTES, BLOCK_TYPES, HEALTH_RESOURCE_LIMITS, MEDIA_UPLOADS_CONFIGURED, articleStateOf, blocksFromContent, capabilitiesFor,
@@ -211,5 +212,58 @@ describe('publication requirements and state', () => {
     expect(articleStateOf({ status: 'PUBLISHED' }).label).toBe('Published');
     expect(articleStateOf({ status: 'PUBLISHED', hasUnpublishedChanges: true }).label).toMatch(/changes awaiting publication/);
     expect(articleStateOf({ status: 'ARCHIVED' }).label).toBe('Archived');
+  });
+});
+
+describe('summary and author credentials are optional', () => {
+  it('a draft without a summary or author credentials saves them as null, never invented text', () => {
+    const payload = draftPayloadFromForm({ ...completeForm(), introduction: '   ', authorCredentials: '' }, 2);
+    expect(payload.introduction).toBeNull();
+    expect(payload.authorCredentials).toBeNull();
+    expect(payload.title).toBe('Walking basics');
+  });
+
+  it('publication no longer requires a summary', () => {
+    expect(publicationRequirements({ ...completeForm(), introduction: '' })).toEqual([]);
+  });
+
+  it('a loaded historical summary and credentials are sent back unchanged, so an edit cannot erase them', () => {
+    const form = formFromRow({ ...completeForm(), introduction: 'Historical summary.', authorCredentials: 'MBBS', references: [], content: { schemaVersion: 1, blocks: [] } });
+    const payload = draftPayloadFromForm(form, 5);
+    expect(payload.introduction).toBe('Historical summary.');
+    expect(payload.authorCredentials).toBe('MBBS');
+  });
+});
+
+describe('article banner metadata', () => {
+  it('uses the category in uppercase, the title and the author exactly as entered, and omits what is missing', () => {
+    expect(articleBannerContent({ category: ' heart  health ', title: 'Understanding   blood pressure', authorName: 'Dr Example' }))
+      .toEqual({ category: 'HEART HEALTH', title: 'Understanding blood pressure', author: 'Dr Example' });
+    expect(articleBannerContent({})).toEqual({ category: '', title: '', author: '' });
+  });
+
+  it('a long title and a long author name are kept whole; wrapping is left to the layout', () => {
+    const title = 'A long article title that continues across several lines so that it must wrap naturally in the banner '.repeat(2).trim();
+    const author = 'Professor Ngozi Adeyemi-Okonkwo of the National Department of Preventive and Community Health Services';
+    const content = articleBannerContent({ title, authorName: author });
+    expect(content.title).toBe(title);
+    expect(content.author).toBe(author);
+  });
+
+  it('formats the publication date as the patient app does, in UTC', () => {
+    expect(formatBannerDate('2026-03-04T23:30:00.000Z')).toBe('March 4, 2026');
+    expect(formatBannerDate('not a date')).toBe('');
+    expect(formatBannerDate(null)).toBe('');
+  });
+
+  it('a draft that is not live never shows a publication date; the live date is used only from the live version', () => {
+    const form = { title: 'New title', category: 'Activity', authorName: 'Dr Example', coverImageAlt: 'Alt' };
+    const draftOnly = livePreviewArticle({ source: 'draft', article: { title: 'Old', publishedAt: null } }, form, { published: null });
+    expect(draftOnly.publishedAt).toBeNull();
+    expect(draftOnly.title).toBe('New title');
+    const withLive = livePreviewArticle({ source: 'draft', article: { title: 'Old', publishedAt: null } }, form, { published: { publishedAt: '2026-11-01T10:00:00Z' } });
+    expect(withLive.publishedAt).toBe('2026-11-01T10:00:00Z');
+    expect(UNPUBLISHED_DATE_LABEL).toBe('Not yet published');
+    expect(livePreviewArticle(null, form, null)).toBeNull();
   });
 });
